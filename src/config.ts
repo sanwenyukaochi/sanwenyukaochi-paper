@@ -18,5 +18,7 @@ export const NAV_ITEMS = [
 ] as const;
 
 export const SOCIAL_LINKS = [
-  { label: "GitHub", href: "https://github.com/sanwenyukaochi" },
+  { label: "GitHub", href: "https://github.com/sanwenyukaochi", icon: "github" },
+  { label: "X", href: "https://x.com/sanwenyukaochi", icon: "x" },
+  { label: "YouTube", href: "https://www.youtube.com/@sanwenyukaochi", icon: "youtube" },
 ] as const;
