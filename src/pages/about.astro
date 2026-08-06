@@ -3,4 +3,4 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 import { SITE, SOCIAL_LINKS } from "../config";
 ---
-<BaseLayout title="About"><article class="article"><p class="eyebrow">About</p><h1>{SITE.author}</h1><p class="about-me__role">{SITE.authorRole}</p><p>{SITE.authorBio}</p><h2>Find me online</h2><div class="social-links social-links--page">{SOCIAL_LINKS.map((link) => <a href={link.href} target="_blank" rel="me noopener noreferrer"><Icon name={link.icon} />{link.label}</a>)}</div></article></BaseLayout>
+<BaseLayout title="About Me"><article class="article"><h1>About Me</h1><div class="about-profile-photo"><img src={SITE.authorImage} alt={SITE.author} width="512" height="512" /></div><h2>{SITE.author}</h2><p class="about-me__role">{SITE.authorRole}</p><p>{SITE.authorBio}</p><div class="social-links social-links--page">{SOCIAL_LINKS.map((link) => <a href={link.href} target="_blank" rel="me noopener noreferrer"><Icon name={link.icon} />{link.label}</a>)}</div></article></BaseLayout>

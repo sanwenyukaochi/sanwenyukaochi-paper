@@ -809,18 +809,20 @@ a:hover {
 }
 
 .about-profile-photo {
+  aspect-ratio: 1;
   margin: 2rem 0;
+  width: min(100%, 340px);
 }
 
 .about-profile-photo img {
-  aspect-ratio: 1;
   background: #dbeafe;
   border: 1px solid #d1d5db;
   border-radius: 50%;
   display: block;
+  height: 100%;
   object-fit: cover;
   object-position: center top;
-  width: min(100%, 340px);
+  width: 100%;
 }
 
 .article figure {

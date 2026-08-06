@@ -9,4 +9,4 @@ const allPosts = await getPublishedPosts();
 const posts = allPosts.slice(0, SITE.postsPerPage);
 const totalPages = Math.max(1, Math.ceil(allPosts.length / SITE.postsPerPage));
 ---
-<BaseLayout title="Blog" description="Articles by sanwenyukaochi"><section class="hero"><p class="eyebrow">Writing</p><h1>Blog</h1><p>Notes on learning, thinking, and building.</p></section>{posts.length > 0 ? <><div class="post-grid">{posts.map((post) => <PostCard post={post} />)}</div><Pagination currentPage={1} totalPages={totalPages} basePath="/blog/" /></> : <EmptyState title="No published posts" message="The blog is ready for its first article." />}</BaseLayout>
+<BaseLayout title="Blog" description="Articles by sanwenyukaochi"><section class="hero"><p class="eyebrow">Browse</p><h1>Blog</h1></section>{posts.length > 0 ? <><div class="post-grid">{posts.map((post) => <PostCard post={post} />)}</div><Pagination currentPage={1} totalPages={totalPages} basePath="/blog/" /></> : <EmptyState title="No published posts" message="The blog is ready for its first article." />}</BaseLayout>
