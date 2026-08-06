@@ -4,7 +4,7 @@ This file provides guidance to AI Agents when working with code in this reposito
 
 ## What this is
 
-Personal blog for [sivalabs.in](https://www.sivalabs.in) — a Hugo static site using the custom `sivalabs` theme, deployed to Netlify.
+Personal blog for `sanwenyukaochi` — a Hugo static site using the custom `sanwenyukaochi` theme, deployed to Netlify.
 
 ## Commands
 
@@ -38,7 +38,7 @@ static/
 ```yaml
 ---
 title: "Post Title"
-author: Siva
+author: sanwenyukaochi
 images: ["/raw-images/<slug>.webp"]   # og:image / social card
 type: post
 draft: false

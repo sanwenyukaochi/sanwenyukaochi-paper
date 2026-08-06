@@ -1,8 +1,8 @@
 {
-  "name": "sivalabs-hugo",
+  "name": "sanwenyukaochi-hugo",
   "version": "1.0.0",
-  "description": "SivaLabs Blog using Hugo SSG",
-  "author": "SivaLabs",
+  "description": "sanwenyukaochi blog using Hugo SSG",
+  "author": "sanwenyukaochi",
   "license": "Apache-2.0",
   "scripts": {
     "build": "npm run hugo:build",

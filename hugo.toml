@@ -1,6 +1,7 @@
-baseURL = "https://www.sivalabs.in/"
-title = "SivaLabs"
-theme = "sivalabs"
+baseURL = "https://sanwenyukaochi.github.io/"
+title = "sanwenyukaochi"
+theme = "sanwenyukaochi"
+defaultContentLanguage = "zh-cn"
 
 enableRobotsTXT = true
 enableEmoji = true
@@ -16,42 +17,6 @@ pygmentsCodeFences = true
         name = 'Blog'
         pageRef = '/blog'
         weight = 20
-
-    [[menus.main]]
-        name = 'About'
-        url = '/about/'
-        weight = 70
-
-    [[menus.main]]
-        name = 'Conferences'
-        url = '/conferences/'
-        weight = 40
-
-    [[menus.main]]
-        name = 'Books'
-        url = '/books/'
-        weight = 50
-
-    [[menus.main]]
-        name = 'Projects'
-        url = '/projects/'
-        weight = 60
-
-    [[menus.main]]
-        name = 'Courses'
-        url = '/courses/'
-        weight = 62
-
-    [[menus.main]]
-        name = 'Tutorials'
-        url = '/tutorials/'
-        weight = 65
-
-[services]
-  [services.googleAnalytics]
-    id = 'G-N5019E5MWE'
-  [services.disqus]
-    shortname = 'sivalabs'
 
 [taxonomies]
   category = "categories"
@@ -74,31 +39,16 @@ pygmentsCodeFences = true
     weight = 10
 
 [params]
-  subtitle = "Java, Spring Boot, Microservices, Cloud and DevOps Tutorials"
-  description = "Java, Spring Boot, JPA, Hibernate, SQL, REST API, Microservices, Architecture, CI/CD, Docker, Kubernetes, Cloud, and DevOps Tutorials"
-  publisher = "SivaLabs"
-  images = ['/images/Siva.webp']
+  subtitle = "Learning, thinking, and building"
+  description = "The personal blog of sanwenyukaochi"
+  publisher = "sanwenyukaochi"
   [params.author]
-  name = 'Siva'
-  role = 'Software Developer, Architect, and Developer Advocate'
-  image = '/images/Siva.webp'
-  bio = 'I am Siva, a passionate software engineer with expertise in building scalable web applications. I enjoy working across the stack and constantly learning new technologies.'
+  name = 'sanwenyukaochi'
+  role = 'Blogger'
+  bio = 'Welcome to the personal blog of sanwenyukaochi.'
     [[params.author.socials]]
       name = "GitHub"
-      url = "https://github.com/sivaprasadreddy"
-    [[params.author.socials]]
-      name = "LinkedIn"
-      url = "https://www.linkedin.com/in/ksivaprasadreddy"
-    [[params.author.socials]]
-      name = "YouTube"
-      url = "https://www.youtube.com/@sivalabs"
-    [[params.author.socials]]
-      name = "Twitter"
-      url = "https://twitter.com/sivalabs"
-    [[params.author.socials]]
-      name = "Bluesky"
-      url = "https://bsky.app/profile/sivalabs.in"
-
+      url = "https://github.com/sanwenyukaochi"
 
 [markup]
   [markup.goldmark]
@@ -116,9 +66,7 @@ pygmentsCodeFences = true
     lineNoStart = 1
     lineNos = false
     lineNumbersInTable = true
-    #noClasses = false
     noHl = false
-    #style = 'onedark'
     tabWidth = 4
 
 [security.http]
