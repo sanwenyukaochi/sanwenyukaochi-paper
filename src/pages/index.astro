@@ -10,7 +10,7 @@ const posts = (await getPublishedPosts()).slice(0, 6);
 <BaseLayout>
   <section class="home-intro">
     <div class="home-intro__content"><p class="eyebrow">Personal blog</p><h1>{SITE.title}</h1><p>{SITE.subtitle}</p><div class="about-me"><p>{SITE.authorBio}</p><div class="social-links">{SOCIAL_LINKS.map((link) => <a href={link.href} target="_blank" rel="me noopener noreferrer"><Icon name={link.icon} />{link.label}</a>)}</div></div></div>
-    <div class="home-intro__media"><img src="/web-app-manifest-512x512.png" alt={`${SITE.title} logo`} width="512" height="512" /></div>
+    <div class="home-intro__media"><img src={SITE.authorImage} alt={`${SITE.title} logo`} width="512" height="512" /></div>
   </section>
   <section class="articles-section" aria-labelledby="latest-articles"><div class="section-heading"><h2 id="latest-articles">Latest articles</h2>{posts.length > 0 && <a href="/blog/">All posts</a>}</div>
     {posts.length > 0 ? <div class="post-grid">{posts.map((post) => <PostCard post={post} />)}</div> : <EmptyState title="A clean start" message="No articles are published yet. New writing will appear here." />}

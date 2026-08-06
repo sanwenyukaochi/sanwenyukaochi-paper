@@ -437,19 +437,20 @@ a:hover {
 }
 
 .home-intro__media {
+  aspect-ratio: 1;
   justify-self: end;
+  width: min(100%, 340px);
 }
 
 .home-intro__media img {
-  aspect-ratio: 1;
   background: #dbeafe;
   border: 1px solid #d1d5db;
-  border-radius: 24px;
+  border-radius: 50%;
   display: block;
-  height: auto;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
   object-position: center;
-  width: min(100%, 340px);
+  width: 100%;
 }
 
 .about-me {
@@ -1269,11 +1270,11 @@ time {
     justify-content: center;
     justify-self: center;
     order: -1;
-    width: 100%;
+    width: min(100%, 280px);
   }
 
   .home-intro__media img {
-    width: min(100%, 280px);
+    width: 100%;
   }
 
   .home-intro .social-links {

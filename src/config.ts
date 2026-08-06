@@ -5,6 +5,7 @@ export const SITE = {
   author: "sanwenyukaochi",
   authorRole: "Blogger",
   authorBio: "Welcome to the personal blog of sanwenyukaochi.",
+  authorImage: "/web-app-manifest-512x512.png",
   locale: "zh-CN",
   postsPerPage: 12,
 } as const;
@@ -19,6 +20,6 @@ export const NAV_ITEMS = [
 
 export const SOCIAL_LINKS = [
   { label: "GitHub", href: "https://github.com/sanwenyukaochi", icon: "github" },
-  { label: "X", href: "https://x.com/sanwenyukaochi", icon: "x" },
+  { label: "Twitter", href: "https://twitter.com/sanwenyukaochi", icon: "x" },
   { label: "YouTube", href: "https://www.youtube.com/@sanwenyukaochi", icon: "youtube" },
 ] as const;
