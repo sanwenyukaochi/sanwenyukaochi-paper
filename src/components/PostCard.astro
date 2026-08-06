@@ -3,10 +3,11 @@ import type { BlogPost } from "../lib/posts";
 import { postUrl, termSlug } from "../lib/posts";
 interface Props { post: BlogPost }
 const { post } = Astro.props;
+const previewImage = post.data.image?.replace(/^\/images\//, "/preview-images/");
 ---
 <article class="post-card">
   <a class="post-card__image-link" href={postUrl(post)} aria-label={post.data.title}>
-    {post.data.image ? <img class="post-card__image" src={post.data.image} alt="" loading="lazy" /> : <span class="post-card__image post-card__image--blank" aria-hidden="true"></span>}
+    {previewImage ? <img class="post-card__image" src={previewImage} alt="" loading="lazy" /> : <span class="post-card__image post-card__image--blank" aria-hidden="true"></span>}
   </a>
   <div class="post-card__body">
     <div class="post-card__meta">

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "npm run images:optimize && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "clean": "node scripts/clean.mjs",

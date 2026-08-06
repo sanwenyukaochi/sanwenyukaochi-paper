@@ -3,6 +3,7 @@ title: "小厂初级程序员如何理解敏捷开发：从写好用户故事开
 description: "用任务重试功能贯穿用户故事、INVEST、验收标准、Given-When-Then 和技术任务拆分，帮助初级程序员在编码前澄清需求边界。"
 slug: "agile-user-story-for-junior-developers"
 author: "sanwenyukaochi"
+image: "/images/blog/release/2026-07-07-agile-user-story-for-junior-developers.webp"
 date: 2026-07-07T10:00:00+08:00
 updated: 2026-08-07
 draft: false

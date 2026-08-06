@@ -3,6 +3,7 @@ title: "从传统三层到六边形架构：以 order-service 为例拆解模块
 description: "以 order-service 为例，理解六边形架构的模块职责、依赖方向、调用边界和常见错误，并获得一套可以直接用于代码评审的判断方法。"
 slug: "hexagonal-architecture-order-service-module-boundary"
 author: "sanwenyukaochi"
+image: "/images/blog/release/2026-08-07-hexagonal-architecture-order-service-module-boundary.webp"
 date: 2026-05-04T20:30:00+08:00
 updated: 2026-08-07
 draft: false
