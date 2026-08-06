@@ -1,9 +1,10 @@
-.idea
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+.idea/
 *.iml
-node_modules
-public/
 .DS_Store
-*.lock
-/resources
-build/
-
+.omx/

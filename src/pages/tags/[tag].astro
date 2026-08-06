@@ -1,0 +1,13 @@
+---
+import type { BlogPost } from "../../lib/posts";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostCard from "../../components/PostCard.astro";
+import { getPublishedPosts, uniqueTerms } from "../../lib/posts";
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return uniqueTerms(posts, "tags").map((term) => ({ params: { tag: term.slug }, props: { name: term.name, posts: posts.filter((post) => post.data.tags.includes(term.name)) } }));
+}
+interface Props { name: string; posts: BlogPost[] }
+const { name, posts } = Astro.props;
+---
+<BaseLayout title={`Tag: ${name}`}><section class="hero"><p class="eyebrow">Tag</p><h1>{name}</h1></section><div class="post-grid">{posts.map((post) => <PostCard post={post} />)}</div></BaseLayout>

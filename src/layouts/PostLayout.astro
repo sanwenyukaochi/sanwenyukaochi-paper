@@ -1,0 +1,28 @@
+---
+import type { MarkdownHeading } from "astro";
+import type { BlogPost } from "../lib/posts";
+import { postUrl, termSlug } from "../lib/posts";
+import BaseLayout from "./BaseLayout.astro";
+import PostCard from "../components/PostCard.astro";
+interface Props { post: BlogPost; headings: MarkdownHeading[]; related: BlogPost[] }
+const { post, headings, related } = Astro.props;
+const url = new URL(postUrl(post), Astro.site).toString();
+const shareText = encodeURIComponent(post.data.title);
+const shareUrl = encodeURIComponent(url);
+---
+<BaseLayout title={post.data.title} description={post.data.description} image={post.data.image}>
+  <article class="article">
+    <a class="back-link" href="/blog/">Back to Blog</a>
+    <header class="article__header">
+      <h1>{post.data.title}</h1>
+      <div class="article__meta"><time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString("en", { dateStyle: "long" })}</time><span>{post.data.author}</span></div>
+      {post.data.image && <img class="article__hero" src={post.data.image} alt="" />}
+    </header>
+    {post.data.toc && headings.length > 0 && <nav class="article-toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2><ul>{headings.filter((h) => h.depth <= 3).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul></nav>}
+    <slot />
+    {post.data.categories.length > 0 && <div class="terms"><span class="terms__label">Categories</span><div class="terms__list">{post.data.categories.map((category) => <a href={`/categories/${termSlug(category)}/`}>{category}</a>)}</div></div>}
+    {post.data.tags.length > 0 && <div class="terms"><span class="terms__label">Tags</span><div class="terms__list">{post.data.tags.map((tag) => <a href={`/tags/${termSlug(tag)}/`}>{tag}</a>)}</div></div>}
+    <div class="share-links"><span class="share-links__label">Share</span><a href={`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">X</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`} target="_blank" rel="noopener noreferrer">LinkedIn</a></div>
+    {related.length > 0 && <section class="related-posts"><h2>Related posts</h2><div class="related-posts__grid">{related.map((item) => <PostCard post={item} />)}</div></section>}
+  </article>
+</BaseLayout>

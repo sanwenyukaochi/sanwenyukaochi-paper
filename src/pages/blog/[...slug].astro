@@ -1,0 +1,14 @@
+---
+import { render } from "astro:content";
+import type { BlogPost } from "../../lib/posts";
+import PostLayout from "../../layouts/PostLayout.astro";
+import { getAllPosts, getPublishedPosts, postSlug, relatedPosts } from "../../lib/posts";
+export async function getStaticPaths() {
+  const posts = import.meta.env.PROD ? await getPublishedPosts() : await getAllPosts();
+  return posts.map((post) => ({ params: { slug: postSlug(post) }, props: { post, related: relatedPosts(post, posts) } }));
+}
+interface Props { post: BlogPost; related: BlogPost[] }
+const { post, related } = Astro.props;
+const { Content, headings } = await render(post);
+---
+<PostLayout post={post} headings={headings} related={related}><Content /></PostLayout>

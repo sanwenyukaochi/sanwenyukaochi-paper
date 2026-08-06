@@ -1,22 +1,28 @@
 {
-  "name": "sanwenyukaochi-hugo",
+  "name": "sanwenyukaochi-astro",
   "version": "1.0.0",
-  "description": "sanwenyukaochi blog using Hugo SSG",
+  "private": true,
+  "type": "module",
+  "description": "The sanwenyukaochi personal blog, built with Astro",
   "author": "sanwenyukaochi",
   "license": "Apache-2.0",
   "scripts": {
-    "build": "npm run hugo:build",
-    "clean": "npm run hugo:clean",
-    "serve": "npm run hugo:serve",
-    "hugo:build": "hugo --gc --minify",
-    "hugo:serve": "hugo server -D -F --disableFastRender",
-    "hugo:clean": "rm -rf build resources public",
-    "images:optimize": "node scripts/optimize-images.mjs",
-    "dev": "npm run hugo:serve"
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "clean": "node scripts/clean.mjs",
+    "images:optimize": "node scripts/optimize-images.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/sitemap": "3.7.3",
+    "astro": "7.2.0"
   },
   "devDependencies": {
-    "imagemin": "^9.0.1",
-    "imagemin-webp": "^8.0.0",
-    "js-yaml": "^4.2.0"
+    "@astrojs/check": "0.9.10",
+    "sharp": "0.35.3",
+    "typescript": "6.0.3"
   }
 }

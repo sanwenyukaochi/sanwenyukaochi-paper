@@ -1,4 +1,4 @@
-version: '3'
+﻿version: "3"
 
 tasks:
   default:
@@ -7,6 +7,24 @@ tasks:
   dev:
     cmds:
       - npm run dev
+  build:
+    cmds:
+      - npm run build
+  preview:
+    cmds:
+      - npm run preview
+  check:
+    cmds:
+      - npm run check
+  clean:
+    cmds:
+      - npm run clean
   genimg:
     cmds:
       - npm run images:optimize
+  build:
+    cmds:
+      - npm run build
+  check:
+    cmds:
+      - npm run check

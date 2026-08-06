@@ -1,0 +1,22 @@
+export const SITE = {
+  title: "sanwenyukaochi",
+  description: "The personal blog of sanwenyukaochi",
+  subtitle: "Learning, thinking, and building",
+  author: "sanwenyukaochi",
+  authorRole: "Blogger",
+  authorBio: "Welcome to the personal blog of sanwenyukaochi.",
+  locale: "zh-CN",
+  postsPerPage: 12,
+} as const;
+
+export const NAV_ITEMS = [
+  { label: "Home", href: "/" },
+  { label: "Blog", href: "/blog/" },
+  { label: "Tags", href: "/tags/" },
+  { label: "Categories", href: "/categories/" },
+  { label: "About", href: "/about/" },
+] as const;
+
+export const SOCIAL_LINKS = [
+  { label: "GitHub", href: "https://github.com/sanwenyukaochi" },
+] as const;
