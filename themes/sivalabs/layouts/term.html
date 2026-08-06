@@ -1,0 +1,18 @@
+{{ define "main" }}
+  <section class="hero">
+    <p class="eyebrow">Tagged</p>
+    <h1>{{ .Title }}</h1>
+    {{ .Content }}
+  </section>
+
+  {{ $pageSize := site.Params.pagination.blogPerPage | default 12 }}
+  {{ $paginator := .Paginate .Pages.ByDate.Reverse $pageSize }}
+
+  <div class="post-grid">
+    {{ range $paginator.Pages }}
+      {{ partial "post-card.html" . }}
+    {{ end }}
+  </div>
+
+  {{ partial "pagination.html" $paginator }}
+{{ end }}

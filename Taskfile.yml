@@ -1,0 +1,12 @@
+version: '3'
+
+tasks:
+  default:
+    cmds:
+      - task: dev
+  dev:
+    cmds:
+      - npm run dev
+  genimg:
+    cmds:
+      - npm run images:optimize
