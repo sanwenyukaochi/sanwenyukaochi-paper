@@ -22,9 +22,3 @@ tasks:
   genimg:
     cmds:
       - npm run images:optimize
-  build:
-    cmds:
-      - npm run build
-  check:
-    cmds:
-      - npm run check
