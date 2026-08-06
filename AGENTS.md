@@ -21,7 +21,8 @@ npm run images:optimize
 ```text
 src/config.ts                 site identity, navigation, socials
 src/content.config.ts         typed blog collection schema
-src/content/blog/**/*.md      blog posts
+src/content/blog/release/     published blog posts
+src/content/blog/draft/       local-only draft posts
 src/components/               reusable Astro components
 src/layouts/                  page and post shells
 src/pages/                    file-based routes
@@ -35,7 +36,7 @@ public/preview-images/        generated 600 x 340 thumbnails
 
 - Posts use the `blog` content collection.
 - Required frontmatter: `title`, `description`, `date`.
-- Optional frontmatter: `author`, `updated`, `draft`, `image`, `toc`, `tags`, `categories`.
+- Optional frontmatter: `slug`, `author`, `updated`, `draft`, `image`, `toc`, `tags`, `categories`.
 - Drafts remain excluded from all public routes and feeds.
 - Use root-relative image paths such as `/images/example.webp`.
 

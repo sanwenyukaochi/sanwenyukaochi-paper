@@ -1,6 +1,7 @@
 ---
 title: "从传统三层到六边形架构：以 order-service 为例拆解模块职责与调用边界"
 description: "以 order-service 为例，理解六边形架构的模块职责、依赖方向、调用边界和常见错误，并获得一套可以直接用于代码评审的判断方法。"
+slug: "hexagonal-architecture-order-service-module-boundary"
 author: "sanwenyukaochi"
 date: 2026-05-04T20:30:00+08:00
 updated: 2026-08-07
@@ -21,6 +22,17 @@ categories: ["Software Architecture"]
 - HTTP、数据库和消息队列都是适配器；领域模型不应知道 Spring MVC、JPA 或 Kafka。
 - 依赖方向必须指向业务核心。适配器依赖端口，而不是业务核心反过来依赖适配器。
 - 是否值得采用这种结构，取决于业务复杂度和变化成本。简单 CRUD 不必为了形式增加模块。
+
+## 模块职责速查
+
+| 模块 | 核心职责 | 不应该出现 |
+|---|---|---|
+| `order-domain-core` | 实体、值对象、领域服务和业务不变量 | Controller、JPA、Kafka |
+| `order-application-service` | 编排用例，声明输入/输出端口 | 具体数据库或消息客户端 |
+| `order-application` | 把 HTTP 请求转换为输入端口调用 | 领域规则和直接持久化 |
+| `order-dataaccess` | 实现持久化输出端口和对象映射 | 用例编排 |
+| `order-messaging` | 消费或发布消息，完成协议转换 | 直接修改领域状态 |
+| `order-container` | 启动、依赖装配和运行配置 | 可复用业务规则 |
 
 
 
@@ -57,7 +69,7 @@ order-service
 ```
 
 
-## 一、这个结构不是传统三层架构
+## 从三层架构转向内外边界
 
 很多人看到这些模块，容易把它理解成：
 
@@ -97,7 +109,7 @@ Controller -> Service -> Repository
 ```
 
 
-## 二、整体模块职责
+## 逐个拆解模块职责
 
 ### 1. order-container：启动装配层
 
@@ -524,7 +536,7 @@ Adapter Out
 关键看它当前是在消费消息，还是在发送消息。
 
 
-## 三、模块依赖关系应该怎么设计
+## 设计正确的依赖方向
 
 推荐依赖方向如下：
 
@@ -584,7 +596,7 @@ Domain Core 不知道任何外部技术
 ```
 
 
-## 四、一次创建订单的完整调用链
+## 创建订单的完整调用链
 
 假设用户调用：
 
@@ -649,7 +661,7 @@ Messaging 不直接操作数据库状态
 这就是六边形架构真正想解决的问题。
 
 
-## 五、支付成功消息的完整调用链
+## 支付成功消息的完整调用链
 
 假设 payment-service 发回支付成功消息：
 
@@ -706,7 +718,7 @@ order.pay();
 这样订单状态规则就不会散落到消息层。
 
 
-## 六、Port 和 Adapter 在项目里的映射
+## Port 和 Adapter 的代码映射
 
 ### 1. 输入端口 Port In
 
@@ -842,7 +854,7 @@ public class OrderCreatedPaymentRequestKafkaPublisher
 它们负责把应用层定义的接口变成真实技术实现。
 
 
-## 七、最容易写错的几个地方
+## 五种常见边界错误
 
 ### 错误一：Controller 直接调用 Repository
 
@@ -991,7 +1003,7 @@ public class Order {
 也就是说，领域对象不只是数据容器，它应该拥有行为和规则。
 
 
-## 八、如何判断代码应该放在哪一层？
+## 用六个问题判断代码放在哪里
 
 写代码时，不要先问：
 
@@ -1076,7 +1088,7 @@ order-messaging
 ```
 
 
-## 九、一句话总结每个模块
+## 一句话记住每个模块
 
 ```text
 order-application
@@ -1099,7 +1111,7 @@ order-messaging
 ```
 
 
-## 十、最终心法
+## 何时采用，以及最终原则
 
 六边形架构不是为了把项目拆得更复杂，而是为了让复杂业务有清晰边界。
 
@@ -1129,4 +1141,3 @@ Service 不容易变成上帝类
 
 - [Alistair Cockburn：Hexagonal Architecture 原始文章](https://alistair.cockburn.us/hexagonal-architecture/)
 - [Google Technical Writing：按读者目标组织长文](https://developers.google.com/tech-writing/two/large-docs)
-

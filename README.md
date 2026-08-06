@@ -25,12 +25,13 @@ The production build is written to `dist/`.
 
 ## Create a post
 
-Add Markdown files under `src/content/blog/`. Nested folders become nested post slugs.
+Published posts live under `src/content/blog/release/`; drafts live under `src/content/blog/draft/`. Use an explicit `slug` to keep URLs independent from the storage folders.
 
 ```yaml
 ---
 title: "Post title"
 description: "A short summary for cards and SEO."
+slug: post-url-slug        # optional; recommended
 author: sanwenyukaochi
 date: 2026-08-06
 updated: 2026-08-07        # optional
@@ -47,8 +48,6 @@ Drafts are available in local development for preview and excluded from producti
 ## Images
 
 Put JPG, JPEG, or PNG source files in `public/raw-images/`, then run `npm run images:optimize`. Full WebP images are written to `public/images/` and 600 x 340 thumbnails to `public/preview-images/`.
-
-See [STATIC-ASSETS-MANUAL.md](./STATIC-ASSETS-MANUAL.md) before the first deployment.
 
 ## Deployment
 
