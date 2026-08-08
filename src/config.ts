@@ -13,9 +13,13 @@ export const SITE = {
 export const NAV_ITEMS = [
   { label: "Home", href: "/" },
   { label: "Blog", href: "/blog/" },
-  { label: "Books", href: "/books/" },
-  { label: "Projects", href: "/projects/" },
   { label: "Tutorials", href: "/tutorials/" },
+  { label: "Books", href: "/books/" },
+  { label: "Courses", href: "/courses/" },
+  { label: "Videos", href: "/blog/videos/" },
+  { label: "Projects", href: "/projects/" },
+  { label: "Conferences", href: "/conferences/" },
+  { label: "Support", href: "/support/" },
   { label: "About", href: "/about/" },
 ] as const;
 

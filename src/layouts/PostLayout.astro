@@ -10,7 +10,7 @@ const url = new URL(postUrl(post), Astro.site).toString();
 const shareText = encodeURIComponent(post.data.title);
 const shareUrl = encodeURIComponent(url);
 ---
-<BaseLayout title={post.data.title} description={post.data.description} image={post.data.image}>
+<BaseLayout title={post.data.title} description={post.data.description} image={post.data.image} canonicalPath={postUrl(post)} type="article">
   <article class="article">
     <a class="back-link" href="/blog/">Back to Blog</a>
     <header class="article__header">

@@ -6,6 +6,9 @@
   "description": "The sanwenyukaochi personal blog, built with Astro",
   "author": "sanwenyukaochi",
   "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -13,7 +16,9 @@
     "preview": "astro preview",
     "check": "astro check",
     "clean": "node scripts/clean.mjs",
-    "images:optimize": "node scripts/optimize-images.mjs"
+    "images:optimize": "node scripts/optimize-images.mjs",
+    "hugo:import": "node scripts/import-hugo.mjs",
+    "hugo:audit": "node scripts/audit-hugo-migration.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.19",
@@ -22,7 +27,9 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
+    "picomatch": "4.0.5",
     "sharp": "0.35.3",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "^2.9.0"
   }
 }

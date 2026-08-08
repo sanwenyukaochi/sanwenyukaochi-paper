@@ -2,10 +2,10 @@
 import type { BlogPost } from "../../lib/posts";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PostCard from "../../components/PostCard.astro";
-import { getPublishedPosts, uniqueTerms } from "../../lib/posts";
+import { getPublishedPosts, termSlug, uniqueTerms } from "../../lib/posts";
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  return uniqueTerms(posts, "tags").map((term) => ({ params: { tag: term.slug }, props: { name: term.name, posts: posts.filter((post) => post.data.tags.includes(term.name)) } }));
+  return uniqueTerms(posts, "tags").map((term) => ({ params: { tag: term.slug }, props: { name: term.name, posts: posts.filter((post) => post.data.tags.some((name) => termSlug(name) === term.slug)) } }));
 }
 interface Props { name: string; posts: BlogPost[] }
 const { name, posts } = Astro.props;

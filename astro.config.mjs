@@ -10,4 +10,13 @@ export default defineConfig({
   markdown: {
     shikiConfig: { theme: "github-dark" },
   },
+  vite: {
+    environments: {
+      astro: {
+        optimizeDeps: {
+          include: ["picomatch", "tinyglobby"],
+        },
+      },
+    },
+  },
 });

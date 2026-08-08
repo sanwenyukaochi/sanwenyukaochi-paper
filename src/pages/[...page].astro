@@ -1,0 +1,49 @@
+---
+import { render } from "astro:content";
+import routesJson from "../generated/hugo-routes.json";
+import type { PageEntry, TrainingEntry } from "../lib/content";
+import { getAllPages, getAllTrainings, getPublishedPages, getPublishedTrainings } from "../lib/content";
+import { parseHugoRouteManifest } from "../lib/hugo-routes";
+import PageLayout from "../layouts/PageLayout.astro";
+
+type RouteProps =
+  | { kind: "page"; entry: PageEntry }
+  | { kind: "training"; entry: TrainingEntry };
+
+export async function getStaticPaths() {
+  const reserved = new Set(["about", "books", "projects", "tutorials"]);
+  const rootParam = (path: string): string | undefined => {
+    const normalized = path.replace(/^\/+|\/+$/g, "");
+    if (!normalized || normalized.startsWith("blog/")) return undefined;
+    if (reserved.has(normalized)) return undefined;
+    return normalized;
+  };
+  const manifest = parseHugoRouteManifest(routesJson);
+  const pages = import.meta.env.PROD ? await getPublishedPages() : await getAllPages();
+  const trainings = import.meta.env.PROD ? await getPublishedTrainings() : await getAllTrainings();
+  const pageById = new Map(pages.map((entry) => [entry.id, entry]));
+  const trainingById = new Map(trainings.map((entry) => [entry.id, entry]));
+  const paths: Array<{ params: { page: string }; props: RouteProps }> = [];
+  const owned = new Set<string>();
+
+  for (const route of manifest) {
+    if (route.kind === "blog" || (import.meta.env.PROD && route.draft)) continue;
+    const page = rootParam(route.canonicalPath) ? route.routeParams : undefined;
+    if (!page) continue;
+    if (owned.has(page)) throw new Error(`Duplicate root route parameter: ${page}`);
+    const entry = route.kind === "page" ? pageById.get(route.entryId) : trainingById.get(route.entryId);
+    if (!entry) throw new Error(`Manifest ${route.kind} entry not found: ${route.entryId}`);
+    owned.add(page);
+    paths.push({ params: { page }, props: { kind: route.kind, entry } as RouteProps });
+  }
+  return paths;
+}
+
+const props = Astro.props as RouteProps;
+const rendered = await render(props.entry);
+const Content = rendered.Content;
+---
+
+<PageLayout data={props.entry.data} headings={rendered.headings} kind={props.kind}>
+  <Content />
+</PageLayout>

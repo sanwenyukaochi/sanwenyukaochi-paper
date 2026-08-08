@@ -1,0 +1,57 @@
+---
+import type { MarkdownHeading } from "astro";
+import ResourceGrid from "../components/ResourceGrid.astro";
+import { SITE } from "../config";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Resource {
+  title: string;
+  description?: string;
+  image?: string;
+  url?: string;
+  lessons?: string | number;
+}
+
+interface PageData {
+  title: string;
+  description?: string;
+  canonicalPath?: string;
+  image?: string;
+  layout?: string;
+  toc?: boolean;
+  books?: Resource[];
+  courses?: Resource[];
+}
+
+interface Props {
+  data: PageData;
+  headings?: MarkdownHeading[];
+  kind?: "page" | "training";
+}
+
+const { data, headings = [], kind = "page" } = Astro.props;
+const layout = data.layout ?? (kind === "training" ? "training" : "generic");
+const showToc = (data.toc ?? kind === "training") && headings.length > 0;
+---
+
+<BaseLayout title={data.title} description={data.description} image={data.image} canonicalPath={data.canonicalPath}>
+  <article class:list={["article", "page-layout", `page-layout--${layout}`]}>
+    <header class="page-header">
+      {kind === "training" && <p class="eyebrow">Training</p>}
+      <h1>{data.title}</h1>
+      {data.description && <p class="page-header__description">{data.description}</p>}
+    </header>
+    {showToc && (
+      <nav class="article-toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">On this page</h2>
+        <ul>{headings.filter((heading) => heading.depth <= 3).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+      </nav>
+    )}
+    <div class="page-body"><slot /></div>
+    {layout === "books" && <ResourceGrid kind="books" items={data.books ?? []} />}
+    {layout === "courses" && <ResourceGrid kind="courses" items={data.courses ?? []} />}
+    {layout === "support" && (
+      <p class="support-page__actions"><a class="support-page__button" href="/about/">Connect with {SITE.author}</a></p>
+    )}
+  </article>
+</BaseLayout>

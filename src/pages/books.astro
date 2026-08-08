@@ -1,12 +1,13 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { getEntry, render } from "astro:content";
 import EmptyState from "../components/EmptyState.astro";
+import PageLayout from "../layouts/PageLayout.astro";
+const page = await getEntry("pages", "generated/books");
+const rendered = page ? await render(page) : undefined;
+const Content = rendered?.Content;
+const data = page?.data ?? { title: "Books", description: "Books and reading notes from sanwenyukaochi.", layout: "books" };
 ---
 
-<BaseLayout title="Books">
-  <article class="article">
-    <h1>Books</h1>
-    <p>Books and reading notes from sanwenyukaochi.</p>
-    <EmptyState title="No books yet" message="Books and reading notes will appear here." />
-  </article>
-</BaseLayout>
+<PageLayout data={data} headings={rendered?.headings}>
+  {Content ? <Content /> : <EmptyState title="No books yet" message="Books and reading notes will appear here." />}
+</PageLayout>
