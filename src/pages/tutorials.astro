@@ -1,12 +1,15 @@
 ---
+import { getEntry, render } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import EmptyState from "../components/EmptyState.astro";
+
+const page = await getEntry("pages", "tutorials");
+if (!page) throw new Error("Tutorials content page not found");
+const { Content } = await render(page);
 ---
 
-<BaseLayout title="Tutorials">
+<BaseLayout title={page.data.title} description={page.data.description}>
   <article class="article">
-    <h1>Tutorials</h1>
-    <p>Practical tutorials and learning resources.</p>
-    <EmptyState title="No tutorials yet" message="Tutorials will appear here." />
+    <h1>{page.data.title}</h1>
+    <Content />
   </article>
 </BaseLayout>
