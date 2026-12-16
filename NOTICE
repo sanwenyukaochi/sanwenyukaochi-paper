@@ -1,0 +1,11 @@
+sanwenyukaochi-paper
+
+This project adapts the SivaLabs Hugo theme, copyright K Siva Prasad Reddy,
+from https://github.com/sivalabs/sivalabs-hugo at
+bc18e0382c44fb286b26891a11746c353ed43f32 under the Apache License 2.0.
+See LICENSE for the original notice and terms.
+
+Changes: Astro templates replace Hugo layouts. The theme stylesheet, inline
+icons, navigation, search and page structure were adapted for this blog.
+The content pipeline, static endpoints, tests and personal branding are
+maintained here. Third-party brand marks belong to their respective owners.

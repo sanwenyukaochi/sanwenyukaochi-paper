@@ -1,7 +1,0 @@
----
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import EmptyState from "../../components/EmptyState.astro";
-import { getPublishedPosts, uniqueTerms } from "../../lib/posts";
-const terms = uniqueTerms(await getPublishedPosts(), "categories");
----
-<BaseLayout title="Categories"><article class="article"><h1>Categories</h1>{terms.length > 0 ? <div class="terms__list">{terms.map((term) => <a href={`/categories/${term.slug}/`}>{term.name} ({term.count})</a>)}</div> : <EmptyState title="No categories yet" message="Categories will appear after the first article is published." />}</article></BaseLayout>

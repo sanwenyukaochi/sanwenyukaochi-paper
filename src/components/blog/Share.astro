@@ -1,0 +1,23 @@
+---
+import Icon from "../common/Icon.astro";
+interface Props {
+  title: string;
+}
+const title = encodeURIComponent(Astro.props.title);
+const url = encodeURIComponent(new URL(Astro.url.pathname, Astro.site).href);
+const links = [
+  ["Twitter", "https://twitter.com/intent/tweet?url=" + url + "&text=" + title],
+  ["LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url=" + url],
+  ["Reddit", "https://www.reddit.com/submit?url=" + url + "&title=" + title],
+];
+---
+
+<div class="share-links" aria-label="Share this article">
+  <span class="share-links__label">Share:</span>
+  {links.map(([name, href]) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      <Icon name={name} />
+      <span>{name}</span>
+    </a>
+  ))}
+</div>

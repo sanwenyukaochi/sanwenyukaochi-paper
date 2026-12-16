@@ -1,0 +1,30 @@
+---
+import { pagePath } from "../../lib/paths";
+interface Props {
+  base: string;
+  page: number;
+  total: number;
+}
+const { base, page, total } = Astro.props;
+const links = [
+  { label: "First", index: 1, disabled: page === 1 },
+  { label: "Previous", index: page - 1, disabled: page === 1 },
+  { label: "Page " + page + " of " + total, index: page, current: true },
+  { label: "Next", index: page + 1, disabled: page === total },
+  { label: "Last", index: total, disabled: page === total },
+];
+---
+
+<nav class="pagination-nav" aria-label="Pagination">
+  <ul class="pagination">
+    {links.map(({ label, index, disabled, current }) => (
+      <li class:list={{ disabled, active: current }}>
+        {disabled || current ? (
+          <span aria-current={current ? "page" : undefined}>{label}</span>
+        ) : (
+          <a href={pagePath(base, index)}>{label}</a>
+        )}
+      </li>
+    ))}
+  </ul>
+</nav>

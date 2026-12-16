@@ -1,17 +1,28 @@
-name: netlify-daily-build
-
+name: Scheduled Netlify publication
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 8 * * 1"
-
+    - cron: "0 0 * * *"
+permissions:
+  contents: read
+concurrency: publish-due-articles
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
-
     steps:
-      - name: trigger netlify build
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - id: check
+        if: github.event_name == 'schedule'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node scripts/check-due.mjs
+      - name: Trigger Netlify
+        if: github.event_name == 'workflow_dispatch' || steps.check.outputs.due == 'true'
         env:
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
-        run: |
-          curl --fail --show-error --silent -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+        run: curl --fail --show-error --silent -X POST -d '{}' "$NETLIFY_BUILD_HOOK"

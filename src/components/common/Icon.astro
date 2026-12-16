@@ -1,0 +1,15 @@
+---
+import icons from "./icons.json";
+interface Props {
+  name: string;
+}
+const { box, brand, svg } = icons[Astro.props.name.toLowerCase() as keyof typeof icons];
+---
+
+<svg
+  class:list={["icon", brand && "icon--brand"]}
+  viewBox={box}
+  aria-hidden="true"
+  focusable="false"
+  set:html={svg}
+/>

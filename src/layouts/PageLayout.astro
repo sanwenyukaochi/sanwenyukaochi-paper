@@ -1,57 +1,74 @@
 ---
-import type { MarkdownHeading } from "astro";
-import ResourceGrid from "../components/ResourceGrid.astro";
+import { render } from "astro:content";
+import { type Entry, type Post, language } from "../lib/content";
 import { SITE } from "../config";
 import BaseLayout from "./BaseLayout.astro";
-
-interface Resource {
-  title: string;
-  description?: string;
-  image?: string;
-  url?: string;
-  lessons?: string | number;
-}
-
-interface PageData {
-  title: string;
-  description?: string;
-  canonicalPath?: string;
-  image?: string;
-  layout?: string;
-  toc?: boolean;
-  books?: Resource[];
-  courses?: Resource[];
-}
-
+import ResourceGrid from "../components/content/ResourceGrid.astro";
+import EmptyState from "../components/content/EmptyState.astro";
+import ArticleHeader from "../components/content/ArticleHeader.astro";
+import Tags from "../components/content/Tags.astro";
+import SocialLinks from "../components/common/SocialLinks.astro";
+import Icon from "../components/common/Icon.astro";
 interface Props {
-  data: PageData;
-  headings?: MarkdownHeading[];
-  kind?: "page" | "training";
+  entry: Exclude<Entry, Post>;
 }
-
-const { data, headings = [], kind = "page" } = Astro.props;
-const layout = data.layout ?? (kind === "training" ? "training" : "generic");
-const showToc = (data.toc ?? kind === "training") && headings.length > 0;
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content, headings } = await render(entry);
+const template = entry.collection === "pages" ? entry.data.template : "page";
+const resources =
+  entry.collection === "pages" && (template === "books" || template === "courses")
+    ? entry.data[template]
+    : [];
 ---
 
-<BaseLayout title={data.title} description={data.description} image={data.image} canonicalPath={data.canonicalPath}>
-  <article class:list={["article", "page-layout", `page-layout--${layout}`]}>
-    <header class="page-header">
-      {kind === "training" && <p class="eyebrow">Training</p>}
-      <h1>{data.title}</h1>
-      {data.description && <p class="page-header__description">{data.description}</p>}
-    </header>
-    {showToc && (
-      <nav class="article-toc" aria-labelledby="toc-title">
-        <h2 id="toc-title">On this page</h2>
-        <ul>{headings.filter((heading) => heading.depth <= 3).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
-      </nav>
-    )}
-    <div class="page-body"><slot /></div>
-    {layout === "books" && <ResourceGrid kind="books" items={data.books ?? []} />}
-    {layout === "courses" && <ResourceGrid kind="courses" items={data.courses ?? []} />}
-    {layout === "support" && (
-      <p class="support-page__actions"><a class="support-page__button" href="/about/">Connect with {SITE.author}</a></p>
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  image={data.image}
+  lang={language(entry)}
+  markdown
+>
+  <article class:list={["article", { "support-page": template === "support" }]}>
+    {template === "support" ? (
+      <>
+        <div class="support-page__icon" aria-hidden="true">
+          <Icon name="coffee" />
+        </div>
+        <h1>{data.title}</h1>
+        <Content />
+        {SITE.supportUrl && (
+          <a
+            class="support-page__button"
+            href={SITE.supportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="coffee" /> Buy me a coffee
+          </a>
+        )}
+      </>
+    ) : (
+      <>
+        <ArticleHeader {data} {headings} />
+        {template === "about" && (
+          <div class="about-profile-photo">
+            <img src={SITE.authorImage} alt={SITE.author} />
+          </div>
+        )}
+        <Content />
+        {template === "about" && <SocialLinks class="social-links social-links--page" />}
+        {(template === "books" || template === "courses") && (
+          <ResourceGrid items={resources} kind={template} />
+        )}
+        {!entry.body?.trim() && !resources.length && (
+          <EmptyState
+            title={"No " + data.title.toLowerCase() + " yet"}
+            message="New entries will appear here."
+          />
+        )}
+        <Tags tags={data.tags} />
+      </>
     )}
   </article>
 </BaseLayout>

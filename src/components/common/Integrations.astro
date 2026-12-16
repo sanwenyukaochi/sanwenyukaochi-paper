@@ -1,0 +1,28 @@
+---
+interface Props {
+  service: "analytics" | "comments";
+}
+const enabled = import.meta.env.PROD && import.meta.env.CONTEXT === "production";
+const ga = enabled && import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const comments = enabled && import.meta.env.PUBLIC_DISQUS_SHORTNAME;
+---
+
+{Astro.props.service === "analytics" && ga && /^G-[A-Z0-9]+$/.test(ga) && (
+  <>
+    <script is:inline async src={"https://www.googletagmanager.com/gtag/js?id=" + ga}></script>
+    <script is:inline define:vars={{ ga }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(...args) {
+        window.dataLayer.push(args);
+      }
+      gtag("js", new Date());
+      gtag("config", ga);
+    </script>
+  </>
+)}
+{Astro.props.service === "comments" && comments && /^[a-z0-9-]+$/.test(comments) && (
+  <>
+    <div id="disqus_thread"></div>
+    <script is:inline async src={"https://" + comments + ".disqus.com/embed.js"}></script>
+  </>
+)}

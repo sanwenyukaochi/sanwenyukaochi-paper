@@ -1,75 +1,56 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { SITE } from "./config";
+import { utcDate } from "./lib/publication";
 
-const aliases = z.array(z.string()).default([]);
-const terms = z.array(z.string()).default([]);
-
-const book = z.object({
-  title: z.string(),
-  image: z.string().optional(),
-  url: z.string().optional(),
-  description: z.string().optional(),
+// Keep the source directory even if frontmatter supplies a public slug.
+function markdownFiles(base: string, pattern = "**/*.md") {
+  return glob({ base, pattern, generateId: ({ entry }) => entry.replace(/\.md$/, "") });
+}
+const text = z.string().trim().min(1);
+const date = z.union([z.date(), z.string()]).transform(utcDate);
+const resource = z.object({
+  title: text,
+  url: z.httpUrl(),
+  image: text.optional(),
+  lessons: z.union([text, z.number()]).optional(),
+  description: text.optional(),
 });
-
-const course = z.object({
-  title: z.string(),
-  lessons: z.union([z.string(), z.number()]).optional(),
-  url: z.string().optional(),
-  image: z.string().optional(),
-  description: z.string().optional(),
-});
-
-const profile = z.object({
-  image: z.string(),
-  alt: z.string().optional(),
-});
-
-const sharedFields = {
-  canonicalPath: z.string().optional(),
-  aliases,
-  layout: z.string().optional(),
-  image: z.string().optional(),
-  description: z.string().optional(),
-  author: z.string().default("sanwenyukaochi"),
-  updated: z.coerce.date().optional(),
+const fields = {
+  title: text,
+  description: text.optional(),
+  date: date.optional(),
+  updated: date.optional(),
+  author: text.default(SITE.author),
+  lang: z.enum(["en", "zh-CN"]).optional(),
+  slug: text.optional(),
   draft: z.boolean().default(false),
-  toc: z.boolean().default(true),
-  tags: terms,
-  categories: terms,
-  type: z.string().optional(),
-  books: z.array(book).optional(),
-  courses: z.array(course).optional(),
-  profile: profile.optional(),
+  image: text.optional(),
+  tags: z.array(text).default([]),
+  categories: z.array(text).default([]),
+  toc: z.boolean().default(false),
 };
-
 const blog = defineCollection({
-  loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
-  schema: z.object({
-    ...sharedFields,
-    title: z.string(),
-    description: z.string(),
-    slug: z.string().optional(),
-    date: z.coerce.date(),
-  }),
+  loader: markdownFiles("./src/content/blog", "{release,draft}/**/*.md"),
+  schema: z
+    .object({ ...fields, description: z.string(), date, toc: z.boolean().default(true) })
+    .refine(
+      (data) => data.draft || data.description.trim().length > 0,
+      "Published posts need a description",
+    ),
 });
-
 const pages = defineCollection({
-  loader: glob({ base: "./src/content/pages", pattern: "**/*.{md,mdx}" }),
+  loader: markdownFiles("./src/content/pages"),
   schema: z.object({
-    ...sharedFields,
-    title: z.string(),
-    date: z.coerce.date().optional(),
+    ...fields,
+    template: z.enum(["about", "books", "courses", "support", "page"]).default("page"),
+    books: z.array(resource).default([]),
+    courses: z.array(resource).default([]),
   }),
 });
-
 const trainings = defineCollection({
-  loader: glob({ base: "./src/content/trainings", pattern: "**/*.{md,mdx}" }),
-  schema: z.object({
-    ...sharedFields,
-    title: z.string(),
-    date: z.coerce.date(),
-  }),
+  loader: markdownFiles("./src/content/trainings"),
+  schema: z.object({ ...fields, date, toc: z.boolean().default(true) }),
 });
-
 export const collections = { blog, pages, trainings };

@@ -1,0 +1,35 @@
+---
+interface Resource {
+  title: string;
+  description?: string;
+  image?: string;
+  url: string;
+  lessons?: string | number;
+}
+
+interface Props {
+  items: Resource[];
+  kind: "books" | "courses";
+}
+
+const { items, kind } = Astro.props;
+const gridClass = kind === "books" ? "book-grid" : "course-grid";
+const cardClass = kind === "books" ? "book-card" : "course-card";
+---
+
+{items.length > 0 && (
+  <div class={gridClass}>
+    {items.map((item) => (
+      <article class={cardClass}>
+        <a href={item.url} target="_blank" rel="noopener noreferrer">
+          {item.image && <img src={item.image} alt="" loading="lazy" />}
+          <div class={`${cardClass}__body`}>
+            {item.lessons && <p class="course-card__meta">{item.lessons}</p>}
+            <h2>{item.title}</h2>
+            {item.description && <p>{item.description}</p>}
+          </div>
+        </a>
+      </article>
+    ))}
+  </div>
+)}

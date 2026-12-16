@@ -1,0 +1,13 @@
+---
+import { SITE } from "../../config";
+import SocialLinks from "./SocialLinks.astro";
+---
+
+<footer class="site-footer">
+  <div class="footer-links">
+    <SocialLinks class="footer-socials" />
+  </div>
+  <p>
+    &copy; {new Date().getUTCFullYear()} {SITE.title}
+  </p>
+</footer>

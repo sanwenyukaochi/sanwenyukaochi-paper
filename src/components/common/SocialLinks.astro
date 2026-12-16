@@ -1,0 +1,18 @@
+---
+import Icon from "./Icon.astro";
+import { SOCIAL_LINKS } from "../../config";
+interface Props {
+  class?: string;
+}
+---
+
+{SOCIAL_LINKS.length > 0 && (
+  <div class={Astro.props.class ?? "social-links"} aria-label="Social links">
+    {SOCIAL_LINKS.map(({ label, href }) => (
+      <a href={href} target="_blank" rel="me noopener noreferrer">
+        <Icon name={label} />
+        <span>{label}</span>
+      </a>
+    ))}
+  </div>
+)}

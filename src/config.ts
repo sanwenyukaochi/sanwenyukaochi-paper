@@ -1,30 +1,37 @@
 export const SITE = {
   title: "sanwenyukaochi",
-  description: "The personal blog of sanwenyukaochi",
+  description:
+    "Java, Spring Boot, software architecture, and engineering practices by sanwenyukaochi.",
   subtitle: "Learning, thinking, and building",
   author: "sanwenyukaochi",
-  authorRole: "Blogger",
-  authorBio: "Welcome to the personal blog of sanwenyukaochi.",
+  authorBio:
+    "I write about Java, Spring Boot, software architecture, and the practical lessons I learn while building software.",
   authorImage: "/web-app-manifest-512x512.png",
-  locale: "zh-CN",
+  supportUrl: "",
   postsPerPage: 12,
 } as const;
 
 export const NAV_ITEMS = [
-  { label: "Home", href: "/" },
-  { label: "Blog", href: "/blog/" },
-  { label: "Tutorials", href: "/tutorials/" },
-  { label: "Books", href: "/books/" },
-  { label: "Courses", href: "/courses/" },
-  { label: "Videos", href: "/blog/videos/" },
-  { label: "Projects", href: "/projects/" },
-  { label: "Conferences", href: "/conferences/" },
-  { label: "Support", href: "/support/" },
-  { label: "About", href: "/about/" },
-] as const;
+  "Home",
+  "Blog",
+  "Conferences",
+  "Books",
+  "Projects",
+  "Courses",
+  "Tutorials",
+  "About",
+].map((label) => ({
+  label,
+  href: label === "Home" ? "/" : "/" + label.toLowerCase() + "/",
+}));
 
-export const SOCIAL_LINKS = [
-  { label: "GitHub", href: "https://github.com/sanwenyukaochi", icon: "github" },
-  { label: "Twitter", href: "https://twitter.com/sanwenyukaochi", icon: "x" },
-  { label: "YouTube", href: "https://www.youtube.com/@sanwenyukaochi", icon: "youtube" },
-] as const;
+const accounts = {
+  GitHub: "https://github.com/sanwenyukaochi",
+  LinkedIn: "",
+  YouTube: "",
+  Twitter: "",
+  Bluesky: "",
+};
+export const SOCIAL_LINKS = Object.entries(accounts)
+  .filter(([, url]) => url)
+  .map(([label, href]) => ({ label, href }));

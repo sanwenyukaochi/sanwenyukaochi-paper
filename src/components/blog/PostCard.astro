@@ -1,0 +1,44 @@
+---
+import type { Entry } from "../../lib/content";
+import { entryPath, previewPath, termSlug } from "../../lib/paths";
+import { formatDate } from "../../lib/publication";
+interface Props {
+  post: Entry;
+}
+const { post } = Astro.props;
+const { image, title, date, tags, categories, description } = post.data;
+const url = entryPath(post);
+---
+
+<article class="post-card">
+  <a class="post-card__image-link" href={url} aria-label={title}>
+    {image ? (
+      <img class="post-card__image" src={previewPath(image)} loading="lazy" alt="" />
+    ) : (
+      <span class="post-card__image post-card__image--blank" aria-hidden="true"></span>
+    )}
+  </a>
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      {date && <time datetime={date.toISOString()}>{formatDate(date)}</time>}
+      {categories.length > 0 && (
+        <span class="post-card__terms">
+          {categories.map((name) => (
+            <a href={"/categories/" + termSlug(name) + "/"}>{name}</a>
+          ))}
+        </span>
+      )}
+    </div>
+    <h2>
+      <a href={url}>{title}</a>
+    </h2>
+    <p>{description}</p>
+    {tags.length > 0 && (
+      <div class="post-card__tags" aria-label="Tags">
+        {tags.map((tag) => (
+          <a href={"/tags/" + termSlug(tag) + "/"}>#{tag}</a>
+        ))}
+      </div>
+    )}
+  </div>
+</article>

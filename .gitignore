@@ -12,3 +12,11 @@ public/images/**
 !public/images/.gitkeep
 public/preview-images/**
 !public/preview-images/.gitkeep
+
+.reference/
+test-results/
+playwright-report/
+src/content/blog/draft/**
+!src/content/blog/draft/.gitkeep
+raw-images/blog/draft/**
+!raw-images/blog/draft/.gitkeep

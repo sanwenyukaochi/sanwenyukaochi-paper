@@ -1,15 +1,37 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PostCard from "../components/PostCard.astro";
-import Icon from "../components/Icon.astro";
-import { SITE, SOCIAL_LINKS } from "../config";
-import { getPublishedPosts } from "../lib/posts";
-const posts = (await getPublishedPosts()).slice(0, 6);
+import SocialLinks from "../components/common/SocialLinks.astro";
+import Listing from "../components/blog/Listing.astro";
+import { SITE } from "../config";
+import { blogPosts, entries } from "../lib/content";
+const all = await entries();
+const items = blogPosts(all).slice(0, SITE.postsPerPage);
 ---
+
 <BaseLayout>
   <section class="home-intro">
-    <div class="home-intro__content"><h1>{SITE.title}</h1><div class="about-me"><p>{SITE.authorBio}</p><div class="social-links">{SOCIAL_LINKS.map((link) => <a href={link.href} target="_blank" rel="me noopener noreferrer"><Icon name={link.icon} />{link.label}</a>)}</div></div></div>
-    <div class="home-intro__media"><img src={SITE.authorImage} alt={`${SITE.title} logo`} width="512" height="512" /></div>
+    <div class="home-intro__content">
+      <h1>{SITE.title}</h1>
+      <div class="about-me">
+        <p>{SITE.authorBio}</p>
+        <SocialLinks />
+      </div>
+    </div>
+    <div class="home-intro__media">
+      <img src={SITE.authorImage} alt={SITE.author} />
+    </div>
   </section>
-  {posts.length > 0 && <section class="articles-section" aria-labelledby="latest-articles"><div class="section-heading"><h2 id="latest-articles">Latest Articles</h2></div><div class="post-grid">{posts.map((post) => <PostCard post={post} />)}</div><div class="section-actions"><a class="button-link" href="/blog/">All Posts</a></div></section>}
+  {items.length > 0 && (
+    <section class="articles-section" aria-labelledby="latest-articles">
+      <div class="section-heading">
+        <h2 id="latest-articles">Latest Articles</h2>
+      </div>
+      <Listing items={items} all={all} />
+      <div class="section-actions">
+        <a class="button-link" href="/blog/">
+          All Posts
+        </a>
+      </div>
+    </section>
+  )}
 </BaseLayout>

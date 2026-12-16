@@ -1,46 +1,47 @@
-import { mkdir, readdir } from "node:fs/promises";
-import { dirname, extname, join, parse, relative } from "node:path";
+import { mkdir, readdir, stat, copyFile, unlink } from "node:fs/promises";
+import { dirname, extname, join } from "node:path";
 import sharp from "sharp";
 
-const sourceDirectory = "public/raw-images";
-const imageDirectory = "public/images";
-const previewDirectory = "public/preview-images";
-const supported = new Set([".jpg", ".jpeg", ".png"]);
-
-await Promise.all([
-  mkdir(imageDirectory, { recursive: true }),
-  mkdir(previewDirectory, { recursive: true }),
-]);
-
-async function findSourceImages(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const paths = await Promise.all(entries.map((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return findSourceImages(path);
-    if (entry.isFile() && supported.has(extname(entry.name).toLowerCase())) return [path];
-    return [];
-  }));
-  return paths.flat();
+const preview = process.argv.includes("--drafts");
+const outputs = new Set();
+const jobs = [];
+for (const file of await readdir("raw-images", { recursive: true })) {
+  if (!preview && file.split("/").includes("draft")) continue;
+  if (!/\.(jpe?g|png|webp|gif|svg)$/i.test(file)) continue;
+  const source = join("raw-images", file);
+  const preserve = /\.(svg|gif)$/i.test(file);
+  const name = preserve
+    ? file
+    : file.slice(0, -extname(file).length).replace(/\.md$/i, "") + ".webp";
+  for (const size of ["images", "preview-images"]) {
+    const target = join("public", size, name);
+    if (outputs.has(target.toLowerCase())) throw Error("Image output collision: " + target);
+    outputs.add(target.toLowerCase());
+    jobs.push(async () => {
+      const current = await stat(target).catch((error) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+      if (current?.size && current.mtimeMs >= (await stat(source)).mtimeMs) return;
+      await mkdir(dirname(target), { recursive: true });
+      if (preserve) return copyFile(source, target);
+      const image = sharp(source).rotate();
+      if (size === "preview-images") image.resize(600, 340, { fit: "cover" });
+      await image.webp({ quality: size === "images" ? 82 : 80 }).toFile(target);
+    });
+  }
 }
-
-const files = await findSourceImages(sourceDirectory);
-
-await Promise.all(files.map(async (input) => {
-  const sourcePath = relative(sourceDirectory, input);
-  const parsed = parse(sourcePath);
-  const outputName = `${parsed.name.replace(/\.md$/i, "")}.webp`;
-  const outputPath = join(parsed.dir, outputName);
-  const imageOutput = join(imageDirectory, outputPath);
-  const previewOutput = join(previewDirectory, outputPath);
-
-  await Promise.all([
-    mkdir(dirname(imageOutput), { recursive: true }),
-    mkdir(dirname(previewOutput), { recursive: true }),
-  ]);
-  await Promise.all([
-    sharp(input).webp({ quality: 82 }).toFile(imageOutput),
-    sharp(input).resize(600, 340, { fit: "cover" }).webp({ quality: 80 }).toFile(previewOutput),
-  ]);
-}));
-
-console.log(`Converted ${files.length} source images into ${files.length * 2} WebP files.`);
+for (const dir of ["public/images", "public/preview-images"]) {
+  await mkdir(dir, { recursive: true });
+  for (const name of await readdir(dir, { recursive: true })) {
+    const path = join(dir, name);
+    if (
+      /\.(webp|gif|svg)$/i.test(name) &&
+      !outputs.has(path.toLowerCase()) &&
+      (await stat(path)).isFile()
+    )
+      await unlink(path);
+  }
+}
+for (let i = 0; i < jobs.length; i += 4)
+  await Promise.all(jobs.slice(i, i + 4).map((job) => job()));
+console.log("Image outputs:", outputs.size);

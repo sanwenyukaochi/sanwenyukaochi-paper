@@ -1,28 +1,52 @@
 ---
-import type { MarkdownHeading } from "astro";
-import type { BlogPost } from "../lib/posts";
-import { postUrl, termSlug } from "../lib/posts";
+import { render } from "astro:content";
+import { type Post, entries, blogPosts, language, relatedPosts } from "../lib/content";
+import ArticleHeader from "../components/content/ArticleHeader.astro";
+import Sidebar from "../components/blog/Sidebar.astro";
+import PostCard from "../components/blog/PostCard.astro";
+import Tags from "../components/content/Tags.astro";
+import Share from "../components/blog/Share.astro";
+import Integrations from "../components/common/Integrations.astro";
 import BaseLayout from "./BaseLayout.astro";
-import PostCard from "../components/PostCard.astro";
-interface Props { post: BlogPost; headings: MarkdownHeading[]; related: BlogPost[] }
-const { post, headings, related } = Astro.props;
-const url = new URL(postUrl(post), Astro.site).toString();
-const shareText = encodeURIComponent(post.data.title);
-const shareUrl = encodeURIComponent(url);
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+const all = await entries();
+const related = relatedPosts(post, blogPosts(all));
 ---
-<BaseLayout title={post.data.title} description={post.data.description} image={post.data.image} canonicalPath={postUrl(post)} type="article">
-  <article class="article">
-    <a class="back-link" href="/blog/">Back to Blog</a>
-    <header class="article__header">
-      <h1>{post.data.title}</h1>
-      <div class="article__meta"><time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString("en", { dateStyle: "long" })}</time><span>{post.data.author}</span></div>
-      {post.data.image && <img class="article__hero" src={post.data.image} alt="" />}
-    </header>
-    {post.data.toc && headings.length > 0 && <nav class="article-toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2><ul>{headings.filter((h) => h.depth <= 3).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul></nav>}
-    <slot />
-    {post.data.categories.length > 0 && <div class="terms"><span class="terms__label">Categories</span><div class="terms__list">{post.data.categories.map((category) => <a href={`/categories/${termSlug(category)}/`}>{category}</a>)}</div></div>}
-    {post.data.tags.length > 0 && <div class="terms"><span class="terms__label">Tags</span><div class="terms__list">{post.data.tags.map((tag) => <a href={`/tags/${termSlug(tag)}/`}>{tag}</a>)}</div></div>}
-    <div class="share-links"><span class="share-links__label">Share</span><a href={`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">X</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`} target="_blank" rel="noopener noreferrer">LinkedIn</a></div>
-    {related.length > 0 && <section class="related-posts"><h2>Related posts</h2><div class="related-posts__grid">{related.map((item) => <PostCard post={item} />)}</div></section>}
-  </article>
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  article={data}
+  image={data.image}
+  lang={language(post)}
+  markdown
+>
+  <div class="detail-layout">
+    <article class="article">
+      <a class="back-link" href="/blog/">
+        Back to Blog
+      </a>
+      <ArticleHeader {data} {headings} />
+      <Content />
+      <Tags tags={data.tags} />
+      <Share title={data.title} />
+      {related.length > 0 && (
+        <section class="related-posts" aria-labelledby="related-posts-title">
+          <h2 id="related-posts-title">Related Posts</h2>
+          <div class="post-grid related-posts__grid">
+            {related.map((post) => (
+              <PostCard {post} />
+            ))}
+          </div>
+        </section>
+      )}
+      <Integrations service="comments" />
+    </article>
+    <Sidebar {all} />
+  </div>
 </BaseLayout>

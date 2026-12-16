@@ -1,0 +1,31 @@
+---
+import { formatDate } from "../../lib/publication";
+import type { MarkdownHeading } from "astro";
+interface Props {
+  data: { title: string; date?: Date; image?: string; toc: boolean };
+  headings: MarkdownHeading[];
+}
+const { data, headings } = Astro.props;
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+<h1>{data.title}</h1>
+<div class="article__meta">
+  {data.date && <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>}
+</div>
+{data.image && <img class="article__hero" src={data.image} alt="" />}
+{data.toc && sections.length > 0 && (
+  <aside class="article-toc" aria-labelledby="article-toc-title">
+    <h2 id="article-toc-title">Table of Contents</h2>
+    <nav id="TableOfContents">
+      <ul>
+        {sections.map((h) => (
+          <li>
+            <a href={"#" + h.slug}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </aside>
+)}
+<script src="./copy.js"></script>

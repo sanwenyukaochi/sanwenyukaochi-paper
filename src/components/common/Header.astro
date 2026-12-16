@@ -1,0 +1,90 @@
+---
+import { NAV_ITEMS, SITE } from "../../config";
+import Icon from "./Icon.astro";
+const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
+---
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-brand" href="/" title={SITE.title}>
+      <img src={SITE.authorImage} alt="" />
+      <span>{SITE.title}</span>
+    </a>
+    <button
+      class="site-menu-button"
+      type="button"
+      data-menu-toggle
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="site-navigation"
+    >
+      <Icon name="menu" />
+    </button>
+    <nav id="site-navigation" data-site-navigation aria-label="Main navigation">
+      <ul>
+        {NAV_ITEMS.map(({ label, href }) => (
+          <li>
+            <a
+              class:list={{ active: path === href }}
+              aria-current={path === href ? "page" : undefined}
+              href={href}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="site-header__actions">
+      <div class="site-agents" data-agents-menu>
+        <button
+          class="site-agents-button"
+          type="button"
+          aria-label="AI Agents"
+          title="AI Agents"
+          aria-haspopup="true"
+          aria-expanded="false"
+          data-agents-toggle
+        >
+          <Icon name="agent" />
+        </button>
+        <div class="site-agents__menu" role="menu" hidden>
+          {["llms.txt", "llms-full.txt"].map((file) => (
+            <a role="menuitem" href={"/" + file} target="_blank" rel="noopener">
+              {file}
+            </a>
+          ))}
+        </div>
+      </div>
+      <a
+        class="site-rss-button"
+        href="/rss.xml"
+        target="_blank"
+        rel="noopener"
+        aria-label="RSS Feed"
+        title="RSS Feed"
+      >
+        <Icon name="rss" />
+      </a>
+      <a
+        class:list={["site-coffee-button", { active: path === "/support/" }]}
+        href="/support/"
+        aria-label="Support Me"
+        title="Support Me"
+      >
+        <Icon name="coffee" />
+      </a>
+      <button
+        class="site-search-button"
+        type="button"
+        data-search-open
+        aria-label="Search"
+        aria-expanded="false"
+        aria-controls="site-search-modal"
+      >
+        <Icon name="search" />
+      </button>
+    </div>
+  </div>
+</header>
+<script src="./navigation.js"></script>

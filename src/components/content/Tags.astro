@@ -1,0 +1,20 @@
+---
+import { termSlug } from "../../lib/paths";
+interface Props {
+  tags: string[];
+}
+const { tags } = Astro.props;
+---
+
+{tags.length > 0 && (
+  <div class="terms">
+    <span class="terms__label">Tags:</span>
+    <ul class="terms__list">
+      {tags.map((tag) => (
+        <li>
+          <a href={"/tags/" + termSlug(tag) + "/"}>{tag}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}

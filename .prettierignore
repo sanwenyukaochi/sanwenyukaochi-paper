@@ -1,0 +1,11 @@
+.astro/
+.reference/
+node_modules/
+dist/
+test-results/
+tests/baselines/
+src/content/
+public/
+raw-images/
+package-lock.json
+*.md
