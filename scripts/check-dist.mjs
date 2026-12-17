@@ -1,13 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { parse } from "parse5";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { articles } from "./articles.mjs";
+import { articles, indexedMarkdownPaths } from "./articles.mjs";
 import { markdownPath } from "../src/lib/paths.ts";
 
 const files = new Set(readdirSync("dist", { recursive: true }));
 const read = (name) => readFileSync("dist/" + name, "utf8");
 const errors = [];
-const origin = new URL(new XMLParser().parse(read("rss.xml")).rss.channel.link).origin;
+const rss = read("rss.xml");
+const origin = new URL(new XMLParser().parse(rss).rss.channel.link).origin;
+const sitemap = new Set();
 const ids = new Map();
 const links = [];
 function inspect(node, file) {
@@ -32,11 +34,12 @@ for (const file of files) {
     inspect(parse(read(file)), file);
   }
   if (file.endsWith(".xml")) {
-    const xml = read(file);
+    const xml = file === "rss.xml" ? rss : read(file);
     if (XMLValidator.validate(xml) !== true) errors.push("Malformed XML: " + file);
     for (const [, value] of xml.matchAll(/<(?:link|loc)>(https?:[^<]+)<\//g)) {
       const target = new URL(value);
       if (target.origin !== origin) errors.push("Unexpected origin: " + value);
+      if (/^sitemap-\d+\.xml$/.test(file)) sitemap.add(decodeURI(target.pathname));
       links.push({ file, target });
     }
   }
@@ -48,13 +51,8 @@ for (const { file, target } of links) {
   if (target.hash && ids.has(dest) && !ids.get(dest).has(decodeURIComponent(target.hash.slice(1))))
     errors.push(file + " → " + dest + target.hash);
 }
-const index = read("llms.txt"),
-  corpus = read("llms-full.txt"),
-  rss = read("rss.xml");
-const sitemap = [...files]
-  .filter((file) => /^sitemap-\d+\.xml$/.test(file))
-  .map(read)
-  .join("");
+const index = indexedMarkdownPaths(read("llms.txt"));
+const corpus = read("llms-full.txt");
 const posts = articles();
 if (posts.some((p) => p.published) && !rss.includes("<item>")) errors.push("Missing RSS items");
 for (const { url, title, published } of posts) {
@@ -63,9 +61,9 @@ for (const { url, title, published } of posts) {
   const expected = [
     files.has(url.slice(1) + "index.html"),
     files.has(md.slice(1)),
-    index.includes(encodeURI(md) + ")"),
+    index.has(md),
     corpus.includes("Canonical: " + origin + encoded + "\n"),
-    sitemap.includes(encoded + "</loc>"),
+    sitemap.has(url),
   ];
   if (
     expected.some((result) => result !== published) ||

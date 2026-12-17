@@ -1,10 +1,11 @@
 import type { APIContext } from "astro";
-import { entries, type Entry } from "../lib/content";
-import { entryPath } from "../lib/paths";
+import { loadContent, type Entry } from "../lib/content";
+import { entryPath, routeParam } from "../lib/paths";
 import { markdown, plain } from "../lib/feeds";
 export async function getStaticPaths() {
-  return (await entries()).map((entry) => ({
-    params: { path: entryPath(entry).slice(1, -1) },
+  const { published } = await loadContent();
+  return published.map((entry) => ({
+    params: { path: routeParam(entryPath(entry)) },
     props: { entry },
   }));
 }

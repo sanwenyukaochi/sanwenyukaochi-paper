@@ -1,5 +1,5 @@
 import { appendFileSync } from "node:fs";
-import { articles } from "./articles.mjs";
+import { articles, indexedMarkdownPaths } from "./articles.mjs";
 import { markdownPath } from "../src/lib/paths.ts";
 
 export function hasDuePost(posts, deployed) {
@@ -12,13 +12,7 @@ if (import.meta.main) {
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw Error("Cannot verify deployed articles: " + response.status);
-  const index = await response.text();
-  if (!index.includes("## All articles")) throw Error("Unexpected deployed index");
-  const deployed = new Set(
-    [...index.matchAll(/^[-] .*\((https?:\/\/[^\s]+\.md)\)$/gm)].map((m) =>
-      decodeURI(new URL(m[1]).pathname),
-    ),
-  );
+  const deployed = indexedMarkdownPaths(await response.text());
   const due = hasDuePost(articles(), deployed);
   console.log("Newly due posts:", due);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "due=" + due + "\n");

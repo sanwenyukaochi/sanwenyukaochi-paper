@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { utcDate, isPublished, formatDate } from "../src/lib/publication.ts";
 import { entryPath, termSlug, assertUnique, pagePath, previewPath } from "../src/lib/paths.ts";
+import { indexedMarkdownPaths } from "../scripts/articles.mjs";
 import { hasDuePost } from "../scripts/check-due.mjs";
 import { callouts } from "../scripts/callouts.mjs";
 import { markdownToHtml } from "satteri";
@@ -35,6 +36,17 @@ test("stable slugs, pagination and conflict checks", () => {
   assert.equal(pagePath("/tags/java/", 2), "/tags/java/page/2/");
   assert.equal(termSlug("Spring Boot"), "spring-boot");
   assert.equal(previewPath("/images/post.webp"), "/preview-images/post.webp");
+});
+test("article index uses exact decoded Markdown paths and rejects unrelated responses", () => {
+  const index = [
+    "## All articles",
+    "### 2026",
+    "- [甲](https://site.test/blog/%E7%94%B2.md)",
+    "- [Other](https://site.test/other/blog/b.md)",
+    "- [HTML](https://site.test/blog/b/)",
+  ].join("\r\n");
+  assert.deepEqual(indexedMarkdownPaths(index), new Set(["/blog/甲.md", "/other/blog/b.md"]));
+  assert.throws(() => indexedMarkdownPaths("<html>Not found</html>"), /Unexpected llms.txt/);
 });
 test("trigger builds only for published posts absent from the deployed index", () => {
   const posts = [

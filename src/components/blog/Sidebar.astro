@@ -1,14 +1,12 @@
 ---
-import { terms, blogPosts, type Entry } from "../../lib/content";
-import { entryPath } from "../../lib/paths";
+import type { ContentIndex } from "../../lib/content";
+import { entryPath, taxonomyPath } from "../../lib/paths";
 import { formatDate } from "../../lib/publication";
 interface Props {
-  all: Entry[];
+  index: ContentIndex;
 }
-const { all } = Astro.props;
-const recent = blogPosts(all).slice(0, 5);
-const categories = terms(all, "categories");
-const tags = terms(all, "tags");
+const { posts, categories, tags } = Astro.props.index;
+const recent = posts.slice(0, 5);
 ---
 
 <aside class="list-sidebar" aria-label="Browse articles">
@@ -28,7 +26,7 @@ const tags = terms(all, "tags");
   {categories.length > 0 && (
     <section class="sidebar-widget">
       <h2>
-        <a href="/categories/">Categories</a>
+        <a href={taxonomyPath("categories")}>Categories</a>
       </h2>
       <ul class="sidebar-categories">
         {categories.map((term) => (
@@ -43,7 +41,7 @@ const tags = terms(all, "tags");
   {tags.length > 0 && (
     <section class="sidebar-widget">
       <h2>
-        <a href="/tags/">Tag Cloud</a>
+        <a href={taxonomyPath("tags")}>Tag Cloud</a>
       </h2>
       <div class="sidebar-tags">
         {tags.map((term) => (

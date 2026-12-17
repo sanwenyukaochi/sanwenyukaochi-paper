@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
-import { entries } from "../lib/content";
+import { loadContent } from "../lib/content";
 import { indexText, plain } from "../lib/feeds";
 export async function GET({ site }: APIContext) {
-  return plain(indexText(await entries(), site!));
+  const { published } = await loadContent();
+  return plain(indexText(published, site!));
 }

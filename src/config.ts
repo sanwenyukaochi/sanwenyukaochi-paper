@@ -2,7 +2,6 @@ export const SITE = {
   title: "sanwenyukaochi",
   description:
     "Java, Spring Boot, software architecture, and engineering practices by sanwenyukaochi.",
-  subtitle: "Learning, thinking, and building",
   author: "sanwenyukaochi",
   authorBio:
     "I write about Java, Spring Boot, software architecture, and the practical lessons I learn while building software.",
@@ -10,6 +9,8 @@ export const SITE = {
   supportUrl: "",
   postsPerPage: 12,
 } as const;
+
+export const AI_FILES = ["llms.txt", "llms-full.txt"] as const;
 
 export const NAV_ITEMS = [
   "Home",

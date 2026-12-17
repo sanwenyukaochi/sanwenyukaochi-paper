@@ -18,8 +18,8 @@ const { Content, headings } = await render(entry);
 const template = entry.collection === "pages" ? entry.data.template : "page";
 const resources =
   entry.collection === "pages" && (template === "books" || template === "courses")
-    ? entry.data[template]
-    : [];
+    ? ({ items: entry.data[template], kind: template } as const)
+    : undefined;
 ---
 
 <BaseLayout
@@ -58,10 +58,8 @@ const resources =
         )}
         <Content />
         {template === "about" && <SocialLinks class="social-links social-links--page" />}
-        {(template === "books" || template === "courses") && (
-          <ResourceGrid items={resources} kind={template} />
-        )}
-        {!entry.body?.trim() && !resources.length && (
+        {resources && <ResourceGrid {...resources} />}
+        {!entry.body?.trim() && !resources?.items.length && (
           <EmptyState
             title={"No " + data.title.toLowerCase() + " yet"}
             message="New entries will appear here."

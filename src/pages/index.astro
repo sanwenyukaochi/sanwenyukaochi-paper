@@ -3,9 +3,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import SocialLinks from "../components/common/SocialLinks.astro";
 import Listing from "../components/blog/Listing.astro";
 import { SITE } from "../config";
-import { blogPosts, entries } from "../lib/content";
-const all = await entries();
-const items = blogPosts(all).slice(0, SITE.postsPerPage);
+import { contentIndex, loadContent } from "../lib/content";
+const { published } = await loadContent();
+const index = contentIndex(published);
+const items = index.posts.slice(0, SITE.postsPerPage);
 ---
 
 <BaseLayout>
@@ -26,7 +27,7 @@ const items = blogPosts(all).slice(0, SITE.postsPerPage);
       <div class="section-heading">
         <h2 id="latest-articles">Latest Articles</h2>
       </div>
-      <Listing items={items} all={all} />
+      <Listing {items} {index} />
       <div class="section-actions">
         <a class="button-link" href="/blog/">
           All Posts

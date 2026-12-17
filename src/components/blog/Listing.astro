@@ -1,28 +1,24 @@
 ---
-import type { Entry } from "../../lib/content";
+import type { ContentIndex, Entry } from "../../lib/content";
 import PostCard from "./PostCard.astro";
 import Sidebar from "./Sidebar.astro";
 import Pagination from "./Pagination.astro";
 interface Props {
-  all: Entry[];
+  index: ContentIndex;
   items: Entry[];
   pagination?: { base: string; page: number; total: number };
 }
-const { all, items, pagination } = Astro.props;
+const { index, items, pagination } = Astro.props;
 ---
 
 <div class="listing-layout">
-  <div class:list={[pagination ? "listing-layout__main" : "post-list"]}>
-    {pagination ? (
-      <div class="post-list">
-        {items.map((post) => (
-          <PostCard post={post} />
-        ))}
-      </div>
-    ) : (
-      items.map((post) => <PostCard post={post} />)
-    )}
+  <div class="listing-layout__main">
+    <div class="post-list">
+      {items.map((post) => (
+        <PostCard {post} />
+      ))}
+    </div>
     {pagination && <Pagination {...pagination} />}
   </div>
-  <Sidebar all={all} />
+  <Sidebar {index} />
 </div>

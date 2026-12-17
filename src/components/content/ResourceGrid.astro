@@ -1,29 +1,23 @@
 ---
-interface Resource {
-  title: string;
-  description?: string;
-  image?: string;
-  url: string;
-  lessons?: string | number;
-}
+import type { CollectionEntry } from "astro:content";
 
+type Kind = "books" | "courses";
 interface Props {
-  items: Resource[];
-  kind: "books" | "courses";
+  items: CollectionEntry<"pages">["data"][Kind];
+  kind: Kind;
 }
 
 const { items, kind } = Astro.props;
-const gridClass = kind === "books" ? "book-grid" : "course-grid";
-const cardClass = kind === "books" ? "book-card" : "course-card";
+const prefix = kind === "books" ? "book" : "course";
 ---
 
 {items.length > 0 && (
-  <div class={gridClass}>
+  <div class={prefix + "-grid"}>
     {items.map((item) => (
-      <article class={cardClass}>
+      <article class={prefix + "-card"}>
         <a href={item.url} target="_blank" rel="noopener noreferrer">
           {item.image && <img src={item.image} alt="" loading="lazy" />}
-          <div class={`${cardClass}__body`}>
+          <div class={prefix + "-card__body"}>
             {item.lessons && <p class="course-card__meta">{item.lessons}</p>}
             <h2>{item.title}</h2>
             {item.description && <p>{item.description}</p>}

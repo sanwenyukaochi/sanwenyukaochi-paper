@@ -1,18 +1,16 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { isPublished } from "./publication";
-import { entryPath, assertUnique, termSlug, pagePath } from "./paths";
+import { taxonomies, taxonomyPath, termSlug, pagePath, type Taxonomy } from "./paths";
 import { SITE } from "../config";
 export type Post = CollectionEntry<"blog">;
 export type Entry = Post | CollectionEntry<"pages"> | CollectionEntry<"trainings">;
-export type Taxonomy = "tags" | "categories";
-export const taxonomies = ["categories", "tags"] as const;
 export function language(entry: Entry) {
   return (
     entry.data.lang ??
     (/\p{Script=Han}/u.test(entry.data.title + (entry.body ?? "")) ? "zh-CN" : "en")
   );
 }
-export async function entries(preview = false) {
+export async function loadContent() {
   const [posts, pages, trainings] = await Promise.all([
     getCollection("blog"),
     getCollection("pages"),
@@ -20,31 +18,37 @@ export async function entries(preview = false) {
   ]);
   const all: Entry[] = [...posts, ...pages, ...trainings];
   const now = new Date();
-  return all
-    .filter((entry) => preview || isPublished(entry, now))
-    .sort(
-      (a, b) =>
-        (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0) ||
-        a.id.localeCompare(b.id, "en"),
-    );
+  all.sort(
+    (a, b) =>
+      (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0) ||
+      a.id.localeCompare(b.id, "en"),
+  );
+  const published = all.filter((entry) => isPublished(entry, now));
+  return { published, details: import.meta.env.DEV ? all : published };
 }
-export function blogPosts(all: Entry[]) {
-  return all.filter((entry): entry is Post => entry.collection === "blog");
-}
-export function terms(entries: Entry[], field: Taxonomy) {
+function terms(entries: Entry[], field: Taxonomy) {
   const map = new Map<string, { name: string; url: string; items: Entry[] }>();
   for (const entry of entries) {
-    for (const name of new Set(entry.data[field])) {
-      const slug = termSlug(name);
-      const term = map.get(slug) ?? { name, url: "/" + field + "/" + slug + "/", items: [] };
+    for (const name of entry.data[field]) {
+      const url = taxonomyPath(field, name);
+      const term = map.get(url) ?? { name, url, items: [] };
       if (term.name.toLowerCase() !== name.toLowerCase())
-        throw Error("Ambiguous taxonomy slug: " + slug);
-      if (!term.items.includes(entry)) term.items.push(entry);
-      map.set(slug, term);
+        throw Error("Ambiguous taxonomy slug: " + url);
+      // Repeated labels on the current entry must count only once.
+      if (term.items.at(-1) !== entry) term.items.push(entry);
+      map.set(url, term);
     }
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
+export function contentIndex(published: Entry[]) {
+  return {
+    posts: published.filter((entry): entry is Post => entry.collection === "blog"),
+    categories: terms(published, "categories"),
+    tags: terms(published, "tags"),
+  };
+}
+export type ContentIndex = ReturnType<typeof contentIndex>;
 export function relatedPosts(post: Post, all: Post[]) {
   const categories = new Set(post.data.categories.map(termSlug));
   return all
@@ -60,14 +64,14 @@ export function relatedPosts(post: Post, all: Post[]) {
     .slice(0, 3)
     .map((item) => item.other);
 }
-export function sections(all: Entry[]) {
+export function sections(index: ContentIndex) {
   return [
-    { url: "/blog/", name: "Blogs", items: blogPosts(all) },
-    ...taxonomies.flatMap((field) => terms(all, field)),
+    { url: "/blog/", name: "Blogs", items: index.posts },
+    ...taxonomies.flatMap((field) => index[field]),
   ];
 }
-export function listings(all: Entry[]) {
-  return sections(all).flatMap((list) => {
+export function listings(index: ContentIndex) {
+  return sections(index).flatMap((list) => {
     const total = Math.max(1, Math.ceil(list.items.length / SITE.postsPerPage));
     return Array.from({ length: total }, (_, index) => ({
       title: list.name,
@@ -78,14 +82,4 @@ export function listings(all: Entry[]) {
       items: list.items.slice(index * SITE.postsPerPage, (index + 1) * SITE.postsPerPage),
     }));
   });
-}
-export function validateRoutes(all: Entry[], lists: ReturnType<typeof listings>) {
-  assertUnique([
-    "/",
-    "/404/",
-    "/videos/",
-    ...taxonomies.map((t) => "/" + t + "/"),
-    ...all.map(entryPath),
-    ...lists.map((list) => list.path),
-  ]);
 }

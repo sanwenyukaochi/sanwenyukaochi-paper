@@ -1,5 +1,5 @@
 ---
-import { termSlug } from "../../lib/paths";
+import { taxonomyPath } from "../../lib/paths";
 interface Props {
   tags: string[];
 }
@@ -12,7 +12,7 @@ const { tags } = Astro.props;
     <ul class="terms__list">
       {tags.map((tag) => (
         <li>
-          <a href={"/tags/" + termSlug(tag) + "/"}>{tag}</a>
+          <a href={taxonomyPath("tags", tag)}>{tag}</a>
         </li>
       ))}
     </ul>

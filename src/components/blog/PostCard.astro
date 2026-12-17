@@ -1,6 +1,6 @@
 ---
 import type { Entry } from "../../lib/content";
-import { entryPath, previewPath, termSlug } from "../../lib/paths";
+import { entryPath, previewPath, taxonomyPath } from "../../lib/paths";
 import { formatDate } from "../../lib/publication";
 interface Props {
   post: Entry;
@@ -24,7 +24,7 @@ const url = entryPath(post);
       {categories.length > 0 && (
         <span class="post-card__terms">
           {categories.map((name) => (
-            <a href={"/categories/" + termSlug(name) + "/"}>{name}</a>
+            <a href={taxonomyPath("categories", name)}>{name}</a>
           ))}
         </span>
       )}
@@ -36,7 +36,7 @@ const url = entryPath(post);
     {tags.length > 0 && (
       <div class="post-card__tags" aria-label="Tags">
         {tags.map((tag) => (
-          <a href={"/tags/" + termSlug(tag) + "/"}>#{tag}</a>
+          <a href={taxonomyPath("tags", tag)}>#{tag}</a>
         ))}
       </div>
     )}

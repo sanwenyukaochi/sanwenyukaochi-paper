@@ -1,19 +1,21 @@
 import { mkdir, readdir, stat, copyFile, unlink } from "node:fs/promises";
-import { dirname, extname, join } from "node:path";
+import { dirname, extname, join, sep } from "node:path";
 import sharp from "sharp";
 
 const preview = process.argv.includes("--drafts");
+const directories = ["images", "preview-images"];
 const outputs = new Set();
 const jobs = [];
 for (const file of await readdir("raw-images", { recursive: true })) {
-  if (!preview && file.split("/").includes("draft")) continue;
+  if (!preview && file.split(sep).includes("draft")) continue;
   if (!/\.(jpe?g|png|webp|gif|svg)$/i.test(file)) continue;
   const source = join("raw-images", file);
   const preserve = /\.(svg|gif)$/i.test(file);
   const name = preserve
     ? file
     : file.slice(0, -extname(file).length).replace(/\.md$/i, "") + ".webp";
-  for (const size of ["images", "preview-images"]) {
+  const { mtimeMs } = await stat(source);
+  for (const size of directories) {
     const target = join("public", size, name);
     if (outputs.has(target.toLowerCase())) throw Error("Image output collision: " + target);
     outputs.add(target.toLowerCase());
@@ -21,7 +23,7 @@ for (const file of await readdir("raw-images", { recursive: true })) {
       const current = await stat(target).catch((error) => {
         if (error.code !== "ENOENT") throw error;
       });
-      if (current?.size && current.mtimeMs >= (await stat(source)).mtimeMs) return;
+      if (current?.size && current.mtimeMs >= mtimeMs) return;
       await mkdir(dirname(target), { recursive: true });
       if (preserve) return copyFile(source, target);
       const image = sharp(source).rotate();
@@ -30,7 +32,8 @@ for (const file of await readdir("raw-images", { recursive: true })) {
     });
   }
 }
-for (const dir of ["public/images", "public/preview-images"]) {
+for (const size of directories) {
+  const dir = join("public", size);
   await mkdir(dir, { recursive: true });
   for (const name of await readdir(dir, { recursive: true })) {
     const path = join(dir, name);

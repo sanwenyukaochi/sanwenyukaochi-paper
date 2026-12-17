@@ -1,6 +1,6 @@
 import { SITE } from "../src/config.ts";
 import { mkdir, writeFile } from "node:fs/promises";
-import { stringify } from "yaml";
+import { serializeMarkdown } from "./articles.mjs";
 const title = process.argv.slice(2).join(" ").trim();
 const name = title
   .normalize("NFC")
@@ -21,5 +21,5 @@ const fields = {
   tags: [],
   categories: [],
 };
-await writeFile(path, "---\n" + stringify(fields) + "---\n\n", { flag: "wx" });
+await writeFile(path, serializeMarkdown(fields), { flag: "wx" });
 console.log(path);

@@ -1,3 +1,6 @@
+export const taxonomies = ["categories", "tags"] as const;
+export type Taxonomy = (typeof taxonomies)[number];
+
 export function entryPath(entry: { collection: string; id: string; data: { slug?: string } }) {
   const file = entry.id
     .replace(/\/index$/, "")
@@ -9,6 +12,10 @@ export function entryPath(entry: { collection: string; id: string; data: { slug?
     throw Error("Invalid slug: " + slug);
   const prefix = entry.collection === "pages" ? "/" : "/" + entry.collection + "/";
   return prefix + slug + "/";
+}
+// Astro rest parameters omit the leading and trailing slash of a public URL.
+export function routeParam(path: string) {
+  return path.slice(1, -1);
 }
 export function markdownPath(path: string) {
   return path.replace(/\/$/, ".md");
@@ -22,6 +29,9 @@ export function termSlug(name: string) {
     .replace(/^-|-$/g, "");
   if (!slug) throw Error("Empty taxonomy slug for " + name);
   return slug;
+}
+export function taxonomyPath(field: Taxonomy, name?: string) {
+  return "/" + field + "/" + (name === undefined ? "" : termSlug(name) + "/");
 }
 export function pagePath(base: string, page: number) {
   return page === 1 ? base : base + "page/" + page + "/";

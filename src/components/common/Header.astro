@@ -1,5 +1,5 @@
 ---
-import { NAV_ITEMS, SITE } from "../../config";
+import { AI_FILES, NAV_ITEMS, SITE } from "../../config";
 import Icon from "./Icon.astro";
 const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
 ---
@@ -49,7 +49,7 @@ const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
           <Icon name="agent" />
         </button>
         <div class="site-agents__menu" role="menu" hidden>
-          {["llms.txt", "llms-full.txt"].map((file) => (
+          {AI_FILES.map((file) => (
             <a role="menuitem" href={"/" + file} target="_blank" rel="noopener">
               {file}
             </a>
