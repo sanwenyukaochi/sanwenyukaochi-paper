@@ -17,6 +17,8 @@ import sharp from "sharp";
 import { readMarkdown, serializeMarkdown } from "../scripts/articles.mjs";
 import { SITE } from "../src/config.ts";
 
+const privateMarker = "private-sentinel";
+
 function workspace(t) {
   mkdirSync(".reference", { recursive: true });
   const dir = mkdtempSync(resolve(".reference/build-test-"));
@@ -32,7 +34,7 @@ test("Markdown round trips preserve horizontal rules in the body", (t) => {
   assert.deepEqual(readMarkdown(file), { data, body });
 });
 
-test("production isolates local drafts, preview assets and scheduled content", async (t) => {
+function createProject(t) {
   const dir = workspace(t);
   const path = (name) => resolve(dir, name);
   const write = (name, content) => {
@@ -68,28 +70,44 @@ test("production isolates local drafts, preview assets and scheduled content", a
       },
       encoding: "utf8",
     });
-  const draftPath = run("scripts/new-post.mjs", "私有草稿").trim();
-  assert.match(draftPath, /draft\/\d{4}-\d{2}-\d{2}-私有草稿.md/);
-  const marked = "private-sentinel";
-  for (const [name, date, draft] of [
-    ["draft/forgot", "2021-01-01", false],
-    ["release/flagged", "2021-01-01", true],
-    ["release/future", "2999-01-01"],
-  ]) {
-    write(
-      "src/content/blog/" + name + ".md",
-      serializeMarkdown(
-        { title: marked, description: "unpublished", date, draft, tags: [marked] },
-        marked,
-      ),
-    );
-  }
-  write(
-    "src/content/blog/release/2026-01-01-中文测试.md",
-    '---\ntitle: 中文测试\ndescription: Unicode route\ndate: 2026-01-01\ntags: [中文, Java, java, 中文]\n---\n\n> [!TIP]\n> Hello\n\n<audio controls src="/audio/demo.mp3"></audio>\n',
+  return { path, write, run };
+}
+
+function writePosts(write) {
+  const post = (name, data, body) =>
+    write("src/content/blog/" + name + ".md", serializeMarkdown(data, body));
+  const draft = readMarkdown("tests/fixtures/example-draft.md");
+  assert.equal(draft.data.draft, true);
+  const hidden = { ...draft.data, title: privateMarker, tags: [privateMarker] };
+  const body = privateMarker + "\n\n" + draft.body;
+  post("draft/forgot", { ...hidden, draft: false }, body);
+  post("release/flagged", hidden, body);
+  post("release/future", { ...hidden, draft: undefined, date: "2999-01-01" }, body);
+  post(
+    "release/2026-01-01-中文测试",
+    {
+      title: "中文测试",
+      description: "Unicode route",
+      date: "2026-01-01",
+      tags: ["中文", "Java", "java", "中文"],
+    },
+    [
+      "> [!TIP]\n> **Try** it",
+      "> Normal",
+      '<audio controls src="/audio/demo.mp3"></audio>',
+      '<iframe title="Tutorials" src="https://www.youtube-nocookie.com/embed/videoseries?list=PLdemo" allowfullscreen></iframe>',
+    ].join("\n\n"),
   );
   write("public/audio/demo.mp3", "sample");
-  write("src/content/pages/tutorials.md", "---\ntitle: Tutorials\n---\n");
+  // The real tutorials page links to a post excluded from this isolated build.
+  write("src/content/pages/tutorials.md", serializeMarkdown({ title: "Tutorials" }));
+}
+
+test("isolated production build", async (t) => {
+  const { path, write, run } = createProject(t);
+  const draftPath = run("scripts/new-post.mjs", "私有草稿").trim();
+  assert.match(draftPath, /^src\/content\/blog\/draft\/\d{4}-\d{2}-\d{2}-私有草稿\.md$/);
+  writePosts(write);
   const image = await sharp({ create: { width: 100, height: 80, channels: 3, background: "red" } })
     .png()
     .toBuffer();
@@ -101,30 +119,48 @@ test("production isolates local drafts, preview assets and scheduled content", a
   const meta = await sharp(path("public/preview-images/published.webp")).metadata();
   assert.deepEqual([meta.width, meta.height], [600, 340]);
   run(resolve("node_modules/astro/bin/astro.mjs"), "build");
-  for (const file of readdirSync(path("dist"), { recursive: true })) {
-    assert.doesNotMatch(file, /private|forgot|flagged|future|私有草稿/);
-    if (/\.(html|xml|md|txt)$/.test(file))
-      assert.ok(!readFileSync(path("dist/" + file), "utf8").includes(marked), file);
-  }
-  const page = readFileSync(path("dist/blog/中文测试/index.html"), "utf8");
-  assert.match(page, /example-test\.disqus\.com/);
-  assert.match(page, /googletagmanager\.com/);
-  assert.match(page, /alert-tip/);
-  assert.match(page, /<audio/);
-  const parser = new XMLParser({ isArray: (name) => name === "item" });
-  for (const [section, title] of [
-    ["", SITE.title],
-    ["blog/", "Blogs"],
-    ["tags/中文/", "中文"],
-    ["tags/java/", "Java"],
-  ]) {
-    const xml = readFileSync(path("dist/" + section + "rss.xml"), "utf8");
-    const { channel } = parser.parse(xml).rss;
-    assert.equal(channel.title, title);
-    assert.deepEqual(
-      channel.item.map((item) => item.title),
-      ["中文测试"],
-    );
-  }
-  run("scripts/check-dist.mjs");
+  const read = (file) => readFileSync(path("dist/" + file), "utf8");
+
+  await t.test("drafts, preview assets and scheduled posts stay private", () => {
+    for (const file of readdirSync(path("dist"), { recursive: true })) {
+      assert.doesNotMatch(file, /private|forgot|flagged|future|私有草稿/);
+      if (!/\.(html|xml|md|txt)$/.test(file)) continue;
+      const content = read(file);
+      assert.ok(!content.includes(privateMarker) && !content.includes("私有草稿"), file);
+    }
+    run("scripts/check-dist.mjs");
+  });
+
+  const page = read("blog/中文测试/index.html");
+  await t.test("production enables the configured integrations", () => {
+    assert.match(page, /example-test\.disqus\.com/);
+    assert.match(page, /googletagmanager\.com/);
+  });
+
+  await t.test("Markdown preserves alerts, inline formatting, ordinary quotes and media", () => {
+    assert.match(page, /alert-tip/);
+    assert.match(page, /<strong>Try<\/strong>/);
+    assert.match(page, /<blockquote>\s*<p>Normal/);
+    assert.match(page, /<audio controls/);
+    assert.match(page, /<iframe title="Tutorials"/);
+  });
+
+  await t.test("each feed has its own title and lists each post once", () => {
+    const parser = new XMLParser({ isArray: (name) => name === "item" });
+    for (const [section, title] of [
+      ["", SITE.title],
+      ["blog/", "Blogs"],
+      ["tags/中文/", "中文"],
+      ["tags/java/", "Java"],
+    ]) {
+      const file = section + "rss.xml";
+      const { channel } = parser.parse(read(file)).rss;
+      assert.equal(channel.title, title, file);
+      assert.deepEqual(
+        channel.item.map((item) => item.title),
+        ["中文测试"],
+        file,
+      );
+    }
+  });
 });
