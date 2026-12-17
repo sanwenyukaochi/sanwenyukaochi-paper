@@ -8,10 +8,8 @@ dist/
 *.iml
 .DS_Store
 .omx/
-public/images/**
-!public/images/.gitkeep
-public/preview-images/**
-!public/preview-images/.gitkeep
+public/images/
+public/preview-images/
 
 .reference/
 test-results/
