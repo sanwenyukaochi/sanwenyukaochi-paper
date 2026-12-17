@@ -10,8 +10,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "node scripts/optimize-images.mjs --drafts && astro dev",
-    "start": "npm run dev",
+    "dev": "npm run images:optimize -- --drafts && astro dev",
     "build": "npm run images:optimize && astro build",
     "preview": "astro preview",
     "check": "astro check && npm run lint && npm run format:check",
@@ -43,7 +42,6 @@
     "fast-xml-parser": "^5.12.1",
     "globals": "^17.15.0",
     "parse5": "^8.1.1",
-    "picomatch": "4.0.5",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.3",
