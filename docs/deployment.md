@@ -1,27 +1,32 @@
-# 静态部署与预约发布
+# Netlify 部署与预约发布
 
-Netlify 使用 Node 24，运行 npm run build，发布 dist/。不需要服务器、数据库或 Hugo。常规推送依赖 Netlify 既有的仓库连接。
+[netlify.toml](../netlify.toml) 指定 Node.js 24，执行 `npm run build` 并发布 `dist/`。正式部署、分支部署和部署预览使用相同的构建命令。推送后自动部署需要先在 Netlify 连接仓库。
 
-| 位置 | 配置 | 说明 |
+## 域名与可选集成
+
+| 设置位置 | 变量 | 用途 |
 |---|---|---|
-| 构建环境 | SITE_URL | 推荐显式设置正式 HTTPS 根地址，优先于 Netlify URL |
-| Netlify | URL | 平台自动提供的站点地址 |
-| Netlify 正式环境 | PUBLIC_GA_MEASUREMENT_ID | 可选，G- 开头 |
-| Netlify 正式环境 | PUBLIC_DISQUS_SHORTNAME | 可选，自己的 Disqus 站点名 |
-| GitHub Actions Variables | SITE_URL | 定时任务读取已上线的 llms.txt |
-| GitHub Actions Secrets | NETLIFY_BUILD_HOOK | 触发 Netlify 构建，禁止写入源码 |
+| Netlify 构建环境 | `SITE_URL` | 正式站点根地址，例如 `https://example.org`。优先于平台提供的 `URL` |
+| Netlify 正式环境 | `PUBLIC_GA_MEASUREMENT_ID` | 可选。`G-` 后接大写字母或数字 |
+| Netlify 正式环境 | `PUBLIC_DISQUS_SHORTNAME` | 可选。仅小写字母、数字和连字符 |
+| GitHub Actions 变量 | `SITE_URL` | 定时任务读取已部署的 `/llms.txt`。需单独配置 |
+| GitHub Actions 密钥 | `NETLIFY_BUILD_HOOK` | 触发目标站点的构建，勿提交到仓库或写进日志 |
 
-本地没有域名时使用 http://localhost:4321/。本地模拟正式域名可执行 `SITE_URL=https://example.org npm run build`。生产构建缺少域名或使用带子路径、账号、查询参数的地址会失败。域名供站内搜索、Canonical、Open Graph、RSS、Sitemap、robots 和 Markdown 链接共用。
+[站点配置](../astro.config.mjs)依次读取进程环境中的 `SITE_URL` 和 `URL`。设置了 `NETLIFY` 或 `CONTEXT=production` 时，缺少两者会中止构建。本地默认使用 `http://localhost:4321/`。地址须为 HTTP 或 HTTPS 根地址，不能含账号、子路径、查询参数或片段。
 
-统计和评论只在 CONTEXT=production 且对应配置有效时加载。测试、开发和部署预览默认关闭。配置之前先核对账号归属，切勿使用参考站 ID。未配置赞助链接时，Support 只显示本人的公开联系方式和分享建议。
+在 macOS 或 Linux 上可以用 `SITE_URL=https://example.org npm run build` 验证绝对链接。构建后核对 Canonical、分享链接、RSS、Sitemap、robots、Markdown 地址和搜索主机名。
 
-## 定时工作流
+统计和评论仅在生产构建且 `CONTEXT=production`、对应配置有效时加载。普通本地构建和部署预览默认关闭。`PUBLIC_` 配置会出现在客户端，请使用自己的账号，勿在仓库中提交真实标识。
 
-1. 首次通过正常部署上线，确认根路径 /llms.txt 可访问，内容包含本项目的 Markdown 索引。GitHub 的 SITE_URL 变量和 Netlify 是独立配置。
-2. .github/workflows/daily-deploy.yml 在 UTC 每日 00:00 计划执行。实际启动可能因队列延迟。检查 release 中已经到期且不在已部署索引中的文章，只有发现缺项才调用钩子。
-3. 如索引无法获取或解析，工作流停止并报告失败。可手动执行 workflow_dispatch 跳过检查并触发构建。已发布文章的编辑依赖正常推送部署。
-4. 上线后核验 RSS、Sitemap、文章分享链接、草稿隔离和生产域名。定时检查并非实时定时器。
+## 预约发布
 
-## 质量工作流
+1. 先完成一次正常部署。确认正式域名下的 `/llms.txt` 可访问，包含 `## All articles` 标题和已发布文章的 Markdown 链接。配置上表中的 GitHub 变量和密钥。
+2. 按[文章发布规则](content-authoring.md#文章头部)提交日期在未来的文章。[每日工作流](../.github/workflows/daily-deploy.yml)计划在每天 **00:00 UTC** 运行。
+3. [到期检查](../scripts/check-due.mjs)比较已到期博客和线上索引。仅当至少一篇文章缺少对应的 `.md` 路径时才请求构建。请求失败、超时或索引标题缺失时检查失败。
+4. 要立即重建，在 GitHub Actions 手动运行 `Scheduled Netlify publication`。手动触发会跳过索引检查，仍按构建时刻过滤未来文章。
 
-quality.yml 在推送和 PR 上执行安装、类型及格式检查、测试、构建和浏览器交互测试。手动运行时额外安装 Hugo 并执行同环境对照。个人视觉快照依赖操作系统字体，在创建基准的环境中复验。错误截图随失败的质量工作流保存。
+例如，日期设为 `2026-12-20T09:00:00Z` 的文章若没有其他构建，下一次计划检查是 12 月 21 日 00:00 UTC。工作流可能排队，实际公开时间还取决于构建和部署完成时间。编辑已存在的文章或删除文章应走常规部署。
+
+## 质量检查
+
+[Quality 工作流](../.github/workflows/quality.yml)在推送、拉取请求和手动运行时执行 `npm ci`、[提交前检查](../README.md#提交前检查)和浏览器交互测试。手动运行还会安装 Hugo 并执行同内容对照。失败时上传 `test-results/` 里的可用产物。个人站截图对照需要在[基准环境](visual-acceptance.md#固定条件)中单独运行。

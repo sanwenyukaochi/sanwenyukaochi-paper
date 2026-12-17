@@ -1,11 +1,19 @@
 # 写作与发布
 
-## 新建、预览、发布
+## 从草稿到公开文章
 
-1. 执行 `npm run post:new -- "深入理解 Spring Boot 自动配置"`，或在 `src/content/blog/draft/` 手写 Markdown。同名文件不会被覆盖。
-2. 启动 `npm run dev`。通过 `/blog/<slug>/` 直接预览。未设置 slug 时使用文件名，去除日期前缀和 .md。预览不会把草稿加入订阅、列表或全文输出。
-3. 补全摘要，选择固定 slug。将专属图片移到 `raw-images/blog/release/` 并更新引用。将文章移动到 `src/content/blog/release/`，设置 `draft: false` 或删除这一行。
-4. 运行 `npm run check`、`npm test`、`npm run build`、`npm run preview`。检查文章详情、封面、标签及 RSS。发布后的文件改名应保留 slug。
+1. 按 [README](../README.md#写第一篇文章) 新建草稿，或直接在 `src/content/blog/draft/` 写 Markdown。脚本用 UTC 日期和标题生成文件名，遇到同名文件会停止。
+2. 在 `npm run dev` 中打开 `/blog/<slug>/`。仅详情页允许预览未发布条目，首页、列表、相关推荐、RSS 和 Markdown 输出只取公开内容。
+3. 发布前填好 `description`，固定 `slug`，按[图片管理](#图片管理)移动原图并修改引用。将文章移到 `src/content/blog/release/`，删除 `draft` 字段或设置为 `false`。
+4. 执行[提交前检查](../README.md#提交前检查)，用 `npm run preview` 查看构建结果。通过 `git status --short` 确认文章和原图都将提交。
+
+只有 `release/` 下、未标记为草稿且 `date` 已到的博客文章才会公开。路径中名为 `draft` 的子目录也会被排除。`draft: false` 无法让草稿目录里的文章上线。
+
+`src/content/blog/draft/` 和 `raw-images/blog/draft/` 中的新文件默认被 Git 忽略。请单独备份，避免强制添加。已跟踪的文件仍会被 Git 记录。
+
+## 文章头部
+
+将下面的 YAML 放在 Markdown 文件开头，正文写在第二个 `---` 之后。
 
 ```yaml
 ---
@@ -23,27 +31,38 @@ categories: [Tutorials]
 ---
 ```
 
-必填 title、description、date。自动生成的草稿允许暂时留空摘要。lang 可选 en 或 zh-CN，缺省时按标题和正文是否含汉字识别。toc 对文章默认开启，只列二级标题。image 为可选完整图片路径。URL 片段允许字母、数字、连字符、下划线，允许用斜杠分层。
+- `title`、`description`、`date` 必填。`draft: true` 时摘要可以是空字符串。`author` 默认取自[站点配置](../src/config.ts)。
+- `date` 决定发布时间和排序，`updated` 记录修订时间。纯日期按当天 00:00 UTC 处理，无时区的时间也按 UTC 处理。`2026-12-16T08:00:00+08:00` 与 `2026-12-16T00:00:00Z` 表示同一时刻。未来文章需要到期后重新构建，见[预约发布](deployment.md#预约发布)。
+- `slug` 可以包含字母、数字、连字符、下划线和分层的 `/`。省略时取文件名，去掉 `.md` 和开头的 `YYYY-MM-DD-`。`index.md` 使用父目录名。文章改名时保留原有公开路径。
+- `lang` 可选 `en` 或 `zh-CN`，省略时按标题和正文是否含汉字判断。`toc` 对博客默认开启，只列二级标题。`tags` 和 `categories` 使用字符串数组。
 
-| 位置 | draft | 日期 | 公开 |
-|---|---|---|---|
-| draft | 任意 | 任意 | 否 |
-| release | true | 任意 | 否 |
-| release | false 或省略 | 未来 | 否 |
-| release | false 或省略 | 已到 | 是 |
+## 图片管理
 
-纯日期指当日 00:00 UTC。无时区时间也按 UTC 解释。带时区的时间保留同一瞬间，例如 08:00+08:00 与 00:00Z 相同。静态站只有重新构建后才更新。Git 忽略仅保护新文件，提交前检查 git status，勿强制添加草稿。
+只在 `raw-images/` 保存原图。`public/images/` 与 `public/preview-images/` 由脚本管理，失去对应原图的 WebP、GIF 和 SVG 会被清理。
+
+| 阶段 | 原图 | 文章中的 `image` 或正文路径 |
+|---|---|---|
+| 本地草稿 | `raw-images/blog/draft/demo.png` | `/images/blog/draft/demo.webp` |
+| 公开文章 | `raw-images/blog/release/demo.png` | `/images/blog/release/demo.webp` |
+
+封面写作 `image: /images/blog/release/demo.webp`。列表会自动使用 `/preview-images/blog/release/demo.webp`，详情与社交卡片使用完整图。正文使用 `![图片说明](/images/blog/release/demo.webp)`。
+
+- `npm run dev` 启动时生成草稿图和公开图。新增原图后可另开终端执行 `npm run images:optimize -- --drafts`。
+- `npm run images:optimize` 和 `npm run build` 会清除草稿衍生图。避免同时执行两种模式。构建后如需继续预览草稿，重新生成草稿图。
+- JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。脚本按修改时间跳过已有结果，输出路径忽略大小写后不能重名。
+
+**预约时间只控制文章。** 公开目录下的图片即使没有文章引用，也会随构建发布。需保密的素材请留在草稿目录，准备公开后再移动并提交。
 
 ## Markdown 扩展
 
-支持围栏代码、表格、普通引用和提示框。代码块悬停或键盘聚焦可复制，需要 HTTPS 或 localhost 的剪贴板权限。
+支持围栏代码、表格、普通引用和提示框。悬停代码块或用键盘聚焦可显示复制按钮，剪贴板功能需要 HTTPS 或 localhost。迁入旧文章时，请将 Hugo 短代码改为 Markdown 或原生 HTML。
 
 ```markdown
 > [!TIP]
 > 提示正文可使用 **Markdown**。
 ```
 
-提示类型支持 NOTE、INFO、TIP、IMPORTANT、WARNING、CAUTION。音频和 YouTube 播放列表直接使用 HTML。请只嵌入可信资源，音频放在 public/audio/，这里的文件均会公开。
+提示类型包括 `NOTE`、`INFO`、`TIP`、`IMPORTANT`、`WARNING` 和 `CAUTION`。音频和 YouTube 播放列表使用原生 HTML。只嵌入可信资源，放入 `public/audio/` 的文件会公开。
 
 ```html
 <figure class="audio">
@@ -53,9 +72,11 @@ categories: [Tutorials]
 <iframe title="课程播放列表" loading="lazy" src="https://www.youtube-nocookie.com/embed/videoseries?list=PLAYLIST_ID" allowfullscreen></iframe>
 ```
 
-## 栏目
+## 栏目与培训
 
-编辑 src/content/pages/ 下的 Markdown。普通页面默认使用文件名作为根路径，Videos 保留 slug 为 blog/videos。template 可选 page、about、books、courses、support。无正文和资源时显示空状态。书籍和课程在 frontmatter 分别使用 books、courses 数组。例如：
+编辑 [src/content/pages/](../src/content/pages/) 下的 Markdown。普通页面默认在根路径使用文件名。`template` 可选 `page`、`about`、`books`、`courses`、`support`。About 的正文单独维护。Videos 保留 `slug: blog/videos`。
+
+书籍和课程分别使用 `books` 和 `courses` 数组。每项必填 `title` 和 `url`，可选 `image`、`description` 和 `lessons`。没有正文和资源时，书籍与课程页会显示空状态。
 
 ```yaml
 title: Courses
@@ -67,4 +88,4 @@ courses:
     description: "An example for authors."
 ```
 
-可选 image 参数。培训在 src/content/trainings/，地址为 /trainings/<slug>/，需要日期。示例文件标记为 draft，不会发布。个人信息和外部账号在 src/config.ts，空账号不显示。About 正文可单独编辑。
+培训放在 [src/content/trainings/](../src/content/trainings/)，需要标题和日期，路径为 `/trainings/<slug>/`。仓库中的培训示例标记为草稿，仅供本地预览。

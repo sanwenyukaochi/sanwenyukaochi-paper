@@ -1,31 +1,22 @@
 # Hugo 迁移记录
 
-## 版本与边界
+## 来源与清理范围
 
-原始迁移提交为 4104dec。与前一提交 d642839 对比，public 下新增 253 项，包括 251 个图片源文件、1 个 MP3 和 1 个重定向文件。此前已有的站点图标、两张原创 PNG 和三篇原创文章均保留。旧路径中 145 篇署名 Siva 的非草稿文章不再参加本站发布。
+主题改编自 [SivaLabs Hugo](https://github.com/sivalabs/sivalabs-hugo/tree/bc18e0382c44fb286b26891a11746c353ed43f32)。保留主题的页面结构、样式、图标和交互，在 Astro 中实现内容集合、页面、订阅和静态输出。来源与许可见 [NOTICE](../NOTICE) 和 [LICENSE](../LICENSE)。
 
-参考主题取自 [sivalabs-hugo 固定版本](https://github.com/sivalabs/sivalabs-hugo/tree/bc18e0382c44fb286b26891a11746c353ed43f32)，保留 LICENSE 和 NOTICE。样式、图标和浏览器交互基于该主题改编，页面、集合与静态输出使用 Astro 实现。
+- `4104dec` 相比 `d642839` 在 `public/` 新增 253 个文件，包括 251 张图片、1 个 MP3 和 1 个重定向文件。导入的 148 篇博客中有 145 篇非草稿。
+- `d38ebde` 清理了导入内容、参考作者的重定向规则和导入脚本。站点保留个人文章、教程入口、站点图标和两张原创 PNG。固定版本的参考内容只用于[同内容对照](visual-acceptance.md)。
+- 原图从 `public/raw-images/` 移至 [raw-images/](../raw-images/)。原有的[示例草稿](../tests/fixtures/example-draft.md)用于隔离构建测试。日常内容按[写作手册](content-authoring.md)维护。
 
-## 迁移前后
-
-| 迁移前 | 当前 |
-|---|---|
-| Hugo 导入脚本、清单、generated 文章和栏目 | 直接读取 Astro 内容集合 |
-| 参考作者专属 301 规则 | 移除迁移规则，保留 Videos 别名 |
-| public/raw-images | raw-images，避免分发源图 |
-| 已跟踪的示例草稿 | tests/fixtures/example-draft.md |
-| slug 同时充当内容 ID | 文件路径保留目录，公开 URL 独立计算 |
-| 默认回退到 GitHub Pages 地址 | SITE_URL、Netlify URL、本地开发地址 |
-| 每周定时构建 | 每日 UTC 检查上线索引与到期文章的差集 |
-
-## 再次获取对照
-
-执行 npm run test:parity 可自动获取固定源码和生成样本。缓存目录 .reference/ 已被 Git 忽略，不会进入部署。原迁移文件也可通过 git show 4104dec:<原路径> 查看。不要把参考数据复制到 release 或 public 中。
+查找历史文件可用 `git show 4104dec:<原路径>`。现有功能与对应代码见[架构与功能](architecture.md)。
 
 ## 保留链接
 
-- /blog/agile-user-story-for-junior-developers/
-- /blog/hexagonal-architecture-order-service-module-boundary/
-- /blog/redis-stack-cluster-docker-compose/
+| 内容 | 公开路径 |
+|---|---|
+| 敏捷开发与用户故事 | `/blog/agile-user-story-for-junior-developers/` |
+| 六边形架构 | `/blog/hexagonal-architecture-order-service-module-boundary/` |
+| Redis 部署教程 | `/blog/redis-stack-cluster-docker-compose/` |
+| Videos | `/videos/` 跳转至 `/blog/videos/` |
 
-日期以 frontmatter 为准。六边形架构文章文件名为 2026-08-07，原发布字段是 2026-05-04，保留原值。Redis 文章没有 image，列表沿用参考主题的空封面。
+六边形架构文章的文件名日期是 `2026-08-07`，原始发布日期为 `2026-05-04`。排序使用文章头部的 `date`。Redis 文章没有 `image` 字段，列表保留空封面。
