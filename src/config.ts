@@ -28,10 +28,10 @@ export const NAV_ITEMS = [
 
 const accounts = {
   GitHub: "https://github.com/sanwenyukaochi",
-  LinkedIn: "",
-  YouTube: "",
-  Twitter: "",
-  Bluesky: "",
+  LinkedIn: "https://www.linkedin.com/in/sanwenyukaochi",
+  YouTube: "https://www.youtube.com/@sanwenyukaochi",
+  Twitter: "https://x.com/sanwenyukaochi",
+  Bluesky: "https://bsky.app/profile/sanwenyukaochi.bsky.social",
 };
 export const SOCIAL_LINKS = Object.entries(accounts)
   .filter(([, url]) => url)
