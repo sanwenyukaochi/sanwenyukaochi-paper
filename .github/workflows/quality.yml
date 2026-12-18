@@ -1,7 +1,10 @@
 name: Quality
+
 on: [push, pull_request, workflow_dispatch]
+
 permissions:
   contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -9,8 +12,10 @@ jobs:
       SITE_URL: https://site.test
       TZ: UTC
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -20,15 +25,15 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - if: github.event_name == 'workflow_dispatch'
-        uses: peaceiris/actions-hugo@v3
+      - uses: peaceiris/actions-hugo@v3
+        if: &manual github.event_name == 'workflow_dispatch'
         with:
           hugo-version: "0.168.0"
           extended: true
-      - if: github.event_name == 'workflow_dispatch'
-        run: npm run test:parity
-      - if: failure()
-        uses: actions/upload-artifact@v4
+      - run: npm run test:parity
+        if: *manual
+      - uses: actions/upload-artifact@v7
+        if: failure() && hashFiles('test-results/**') != ''
         with:
           name: test-results
           path: test-results/

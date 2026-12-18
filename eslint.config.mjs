@@ -9,14 +9,7 @@ export default [
   ...astro.configs.recommended,
   { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
   {
-    files: [
-      "src/**/*.js",
-      "src/**/*.astro",
-      "src/**/*.astro/*.js",
-      "tests/**/*.ts",
-      "scripts/visual.mjs",
-    ],
+    files: ["src/**/*.js", "tests/**/*.ts", "scripts/visual.mjs"],
     languageOptions: { globals: globals.browser },
   },
-  { files: ["**/*.astro"], languageOptions: { parserOptions: { parser: ts.parser } } },
 ];

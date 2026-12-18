@@ -1,23 +1,32 @@
 name: Scheduled Netlify publication
+
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 0 * * *"
+
 permissions:
   contents: read
+
 concurrency: publish-due-articles
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        if: &scheduled github.event_name == 'schedule'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: *scheduled
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+        if: *scheduled
       - id: check
-        if: github.event_name == 'schedule'
+        if: *scheduled
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/check-due.mjs
