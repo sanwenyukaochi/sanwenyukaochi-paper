@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { utcDate, isPublished, formatDate } from "../src/lib/publication.ts";
-import { entryPath, termSlug, assertUnique, pagePath, previewPath } from "../src/lib/paths.ts";
+import {
+  entryPath,
+  termSlug,
+  assertUnique,
+  pagePath,
+  previewPath,
+  outputPath,
+  slugify,
+} from "../src/lib/paths.ts";
 import { indexedMarkdownPaths } from "../scripts/articles.mjs";
 import { hasDuePost } from "../scripts/check-due.mjs";
 
@@ -34,11 +42,15 @@ test("directory, flags and schedule are independent", () => {
 test("stable slugs, pagination and conflict checks", () => {
   const post = { collection: "blog", id: "release/2026-12-16-测试", data: {} };
   assert.equal(entryPath(post), "/blog/测试/");
-  assert.equal(entryPath({ ...post, data: { slug: "stable" } }), "/blog/stable/");
+  assert.equal(entryPath({ ...post, data: { slug: "  stable " } }), "/blog/stable/");
   assert.throws(() => entryPath({ ...post, data: { slug: "../x" } }));
   assert.throws(() => assertUnique(["/Blog/x/", "/blog/x/"]));
   assert.equal(pagePath("/tags/java/", 2), "/tags/java/page/2/");
+  assert.equal(slugify(" Spring Boot / 教程！"), "Spring-Boot-教程");
   assert.equal(termSlug("Spring Boot"), "spring-boot");
+  assert.equal(outputPath("/"), "index.html");
+  assert.equal(outputPath("/tags/%E7%94%B2/"), "tags/甲/index.html");
+  assert.equal(outputPath("/blog/%E7%94%B2.md"), "blog/甲.md");
   assert.equal(previewPath("/images/post.webp"), "/preview-images/post.webp");
 });
 

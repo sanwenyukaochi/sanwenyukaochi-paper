@@ -34,7 +34,8 @@ categories: [Tutorials]
 - `title`、`description`、`date` 必填。`draft: true` 时摘要可以是空字符串。`author` 默认取自[站点配置](../src/config.ts)。
 - `date` 决定发布时间和排序，`updated` 记录修订时间。纯日期按当天 00:00 UTC 处理，无时区的时间也按 UTC 处理。`2026-12-16T08:00:00+08:00` 与 `2026-12-16T00:00:00Z` 表示同一时刻。未来文章需要到期后重新构建，见[预约发布](deployment.md#预约发布)。
 - `slug` 可以包含字母、数字、连字符、下划线和分层的 `/`。省略时取文件名，去掉 `.md` 和开头的 `YYYY-MM-DD-`。`index.md` 使用父目录名。文章改名时保留原有公开路径。
-- `lang` 可选 `en` 或 `zh-CN`，省略时按标题和正文是否含汉字判断。`toc` 对博客默认开启，只列二级标题。`tags` 和 `categories` 使用字符串数组。
+- `lang` 可选 `en` 或 `zh-CN`，省略时按标题和正文是否含汉字判断。`toc` 对博客默认开启，只列二级标题。
+- `tags` 和 `categories` 使用字符串数组。同一篇文章内分别去重，忽略首尾空格和大小写，保留首次出现的写法和顺序。例如 `[Java, Spring Boot, java]` 会显示为 `Java` 和 `Spring Boot`。
 
 ## 图片管理
 

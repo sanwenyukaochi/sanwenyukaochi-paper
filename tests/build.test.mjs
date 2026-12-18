@@ -61,6 +61,7 @@ function createProject(t) {
   const run = (file, ...args) =>
     execFileSync(process.execPath, [file, ...args], {
       cwd: dir,
+      stdio: "pipe",
       env: {
         ...process.env,
         CONTEXT: "production",
@@ -90,6 +91,7 @@ function writePosts(write) {
       description: "Unicode route",
       date: "2026-01-01",
       tags: ["中文", "Java", "java", "中文"],
+      categories: ["Backend", " backend "],
     },
     [
       "> [!TIP]\n> **Try** it",
@@ -145,6 +147,15 @@ test("isolated production build", async (t) => {
     assert.match(page, /<iframe title="Tutorials"/);
   });
 
+  await t.test("labels keep the first spelling and order across HTML and Markdown", () => {
+    const home = read("index.html");
+    assert.match(home, />#Java<\/a>/);
+    assert.match(home, />Backend<\/a>/);
+    assert.doesNotMatch(home, />(#java|backend)<\/a>/);
+    assert.doesNotMatch(page, />java<\/a>/);
+    assert.match(read("blog/中文测试.md"), /Topics: 中文, Java \| Canonical:/);
+  });
+
   await t.test("each feed has its own title and lists each post once", () => {
     const parser = new XMLParser({ isArray: (name) => name === "item" });
     for (const [section, title] of [
@@ -152,6 +163,7 @@ test("isolated production build", async (t) => {
       ["blog/", "Blogs"],
       ["tags/中文/", "中文"],
       ["tags/java/", "Java"],
+      ["categories/backend/", "Backend"],
     ]) {
       const file = section + "rss.xml";
       const { channel } = parser.parse(read(file)).rss;
@@ -162,5 +174,20 @@ test("isolated production build", async (t) => {
         file,
       );
     }
+  });
+
+  await t.test("the build check rejects missing manifest icons and directory links", () => {
+    const manifest = JSON.parse(read("site.webmanifest"));
+    manifest.icons.push({ src: "missing.png" });
+    manifest.start_url = "/images";
+    write("dist/site.webmanifest", JSON.stringify(manifest));
+    assert.throws(
+      () => run("scripts/check-dist.mjs"),
+      (error) => {
+        assert.match(error.stderr, /site\.webmanifest → missing\.png/);
+        assert.match(error.stderr, /site\.webmanifest → images/);
+        return true;
+      },
+    );
   });
 });

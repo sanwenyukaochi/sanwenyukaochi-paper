@@ -1,8 +1,8 @@
 import { chromium } from "@playwright/test";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
-import { channel, origin, serve, viewports } from "./browser.mjs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
 
 const selectors =
   ".site-header,.site-brand,header nav,.site-header__actions,main,h1,.post-card,.list-sidebar,.article-toc,.article__hero,.book-card,.course-card,.pagination,.site-footer,.search-modal__dialog,.site-agents__menu";
@@ -60,13 +60,7 @@ export async function compare({ cases, reference, actual, out, update = false })
     async function worker() {
       while (pending.length) {
         const [width, height] = pending.shift();
-        const options = {
-          viewport: { width, height },
-          deviceScaleFactor: 1,
-          timezoneId: "UTC",
-          locale: "en-US",
-          colorScheme: "light",
-        };
+        const options = { ...contextOptions, viewport: { width, height } };
         const page = await browser.newPage(options);
         await serve(page, actual);
         const control = reference ? await browser.newPage(options) : null;
@@ -77,6 +71,7 @@ export async function compare({ cases, reference, actual, out, update = false })
           const file = out + "/" + id;
           const base = baseline + "/" + id;
           const shot = await capture(page, path, action);
+          rmSync(file + "-diff.png", { force: true });
           writeFileSync(file + ".png", shot.png);
           if (update) {
             writeFileSync(base + ".png", shot.png);

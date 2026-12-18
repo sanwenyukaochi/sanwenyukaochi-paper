@@ -42,4 +42,4 @@ raw-images/ → scripts/optimize-images.mjs → public/{images,preview-images}/
 | `/llms.txt`、`/llms-full.txt`、`/blog/<slug>.md` | [输出规则](../src/lib/feeds.ts)生成索引、全文和单页 Markdown。栏目与培训同样提供单页 Markdown |
 | `/robots.txt`、`/sitemap-index.xml` | [Astro 配置](../astro.config.mjs)确定站点根地址，站点地图排除 `/videos/` 跳转页 |
 
-[构建检查](../scripts/check-dist.mjs)独立读取博客源文件，核对链接、锚点、静态文件和发布结果。定时任务与构建检查共用 [`llms.txt` 路径解析](../scripts/articles.mjs)。调整路径或索引格式时需同时验证这两处。
+[构建检查](../scripts/check-dist.mjs)独立读取博客源文件，核对链接、锚点、静态文件和发布结果，也会检查 [站点清单](../public/site.webmanifest) 的启动地址和图标。构建检查和浏览器测试共用静态文件路径规则，目录链接必须指向实际的 `index.html`。定时任务与构建检查共用 [`llms.txt` 路径解析](../scripts/articles.mjs)。调整路径或索引格式时需同时验证这两处。

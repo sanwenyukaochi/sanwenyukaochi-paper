@@ -34,8 +34,7 @@ function terms(entries: Entry[], field: Taxonomy) {
       const term = map.get(url) ?? { name, url, items: [] };
       if (term.name.toLowerCase() !== name.toLowerCase())
         throw Error("Ambiguous taxonomy slug: " + url);
-      // Repeated labels on the current entry must count only once.
-      if (term.items.at(-1) !== entry) term.items.push(entry);
+      term.items.push(entry);
       map.set(url, term);
     }
   }

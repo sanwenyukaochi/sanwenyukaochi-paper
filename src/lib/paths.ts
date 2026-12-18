@@ -7,7 +7,7 @@ export function entryPath(entry: { collection: string; id: string; data: { slug?
     .split("/")
     .at(-1)!
     .replace(/^\d{4}-\d{2}-\d{2}-/, "");
-  const slug = (entry.data.slug ?? file).replace(/^\/+|\/+$/g, "");
+  const slug = (entry.data.slug?.trim() ?? file).replace(/^\/+|\/+$/g, "");
   if (!slug.split("/").every((part) => /^[\p{L}\p{N}_-]+$/u.test(part)))
     throw Error("Invalid slug: " + slug);
   const prefix = entry.collection === "pages" ? "/" : "/" + entry.collection + "/";
@@ -20,13 +20,19 @@ export function routeParam(path: string) {
 export function markdownPath(path: string) {
   return path.replace(/\/$/, ".md");
 }
-export function termSlug(name: string) {
-  const slug = name
+// Map a URL pathname to the corresponding file in a static build.
+export function outputPath(pathname: string) {
+  const path = decodeURIComponent(pathname.slice(1));
+  return pathname.endsWith("/") ? path + "index.html" : path;
+}
+export function slugify(name: string) {
+  return name
     .normalize("NFC")
-    .toLowerCase()
-    .trim()
     .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
     .replace(/^-|-$/g, "");
+}
+export function termSlug(name: string) {
+  const slug = slugify(name.toLowerCase());
   if (!slug) throw Error("Empty taxonomy slug for " + name);
   return slug;
 }

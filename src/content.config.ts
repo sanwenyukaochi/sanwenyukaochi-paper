@@ -9,6 +9,18 @@ function markdownFiles(base: string, pattern = "**/*.md") {
   return glob({ base, pattern, generateId: ({ entry }) => entry.replace(/\.md$/, "") });
 }
 const text = z.string().trim().min(1);
+const labels = z
+  .array(text.normalize())
+  .default([])
+  .transform((names) => {
+    const seen = new Set<string>();
+    return names.filter((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  });
 const date = z.union([z.date(), z.string()]).transform(utcDate);
 const resource = z.object({
   title: text,
@@ -27,8 +39,8 @@ const fields = {
   slug: text.optional(),
   draft: z.boolean().default(false),
   image: text.optional(),
-  tags: z.array(text).default([]),
-  categories: z.array(text).default([]),
+  tags: labels,
+  categories: labels,
   toc: z.boolean().default(false),
 };
 const blog = defineCollection({
