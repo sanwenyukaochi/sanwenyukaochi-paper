@@ -13,9 +13,15 @@ const files = new Set(
 const read = (name) => readFileSync("dist/" + name, "utf8");
 const errors = [];
 const rss = read("rss.xml");
-const { channel } = new XMLParser({ isArray: (name) => name === "item" }).parse(rss).rss;
+const parser = new XMLParser({ isArray: (name) => name === "item" });
+const { channel } = parser.parse(rss).rss;
 const origin = new URL(channel.link).origin;
-const feed = new Set((channel.item ?? []).map(({ link }) => decodeURI(new URL(link).pathname)));
+const blog = parser.parse(read("blog/rss.xml")).rss.channel;
+const feed = new Set(
+  [...(channel.item ?? []), ...(blog.item ?? [])].map(({ link }) =>
+    decodeURI(new URL(link).pathname),
+  ),
+);
 const sitemap = new Set();
 const ids = new Map();
 const links = [];
@@ -70,14 +76,15 @@ const canonicals = new Set();
 for (const [, url] of read("llms-full.txt").matchAll(/ \| Canonical: (https?:\/\/\S+)\r?$/gm))
   canonicals.add(url);
 const posts = articles();
-if (posts.some((p) => p.published) && !feed.size) errors.push("Missing RSS items");
-for (const { url, title, published } of posts) {
+if (posts.some((p) => p.published) && (!blog.item?.length || !channel.item?.length))
+  errors.push("Missing RSS items");
+for (const { url, title, published, canonical } of posts) {
   const md = markdownPath(url);
   const expected = [
     files.has(outputPath(url)),
     files.has(outputPath(md)),
     index.has(md),
-    canonicals.has(new URL(url, origin).href),
+    canonicals.has(new URL(canonical ?? url, origin).href),
     sitemap.has(url),
   ];
   if (expected.some((result) => result !== published) || (!published && feed.has(url)))

@@ -35,6 +35,11 @@ export function articles(now = new Date()) {
       data.date = utcDate(String(data.date));
       const id = name.slice(0, -3).replaceAll("\\", "/");
       const entry = { collection: "blog", id, data };
-      return { url: entryPath(entry), published: isPublished(entry, now), title: data.title };
+      return {
+        url: entryPath(entry),
+        published: isPublished(entry, now),
+        title: data.title,
+        canonical: data.canonical,
+      };
     });
 }

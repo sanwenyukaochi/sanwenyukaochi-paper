@@ -18,5 +18,9 @@
 | 六边形架构 | `/blog/hexagonal-architecture-order-service-module-boundary/` |
 | Redis 部署教程 | `/blog/redis-stack-cluster-docker-compose/` |
 | Videos | `/videos/` 跳转至 `/blog/videos/` |
+| About | `/about-me/`、`/blog/about-me/` 跳转至 `/about/` |
+| Projects、Tutorials | `/blog/projects/`、`/blog/tutorials/` 跳转至对应的根栏目 |
+| 联系与隐私 | `/contact-me/`、`/privacy_policy/` 跳转至 `/blog/contact-me/`、`/blog/privacy_policy/` |
+| 列表第一页 | 列表后的 `page/1/` 跳转至列表首页，适用于博客、栏目、培训、分类和标签 |
 
 六边形架构文章的文件名日期是 `2026-08-07`，原始发布日期为 `2026-05-04`。排序使用文章头部的 `date`。Redis 文章没有 `image` 字段，列表保留空封面。

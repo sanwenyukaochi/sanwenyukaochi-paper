@@ -9,6 +9,8 @@ import {
   rmSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { XMLParser } from "fast-xml-parser";
 import { dirname, join, resolve } from "node:path";
 import { previewPath } from "../src/lib/paths.ts";
 import { readMarkdown, serializeMarkdown } from "./articles.mjs";
@@ -24,12 +26,19 @@ const pages = [
   "books",
   "courses",
   "conferences",
+  "contact",
+  "privacy",
   "projects",
   "tutorials",
   "support",
   "videos",
 ];
-const pageSlug = (name) => (name === "videos" ? "blog/videos" : name);
+const nestedPages = {
+  contact: "blog/contact-me",
+  privacy: "blog/privacy_policy",
+  videos: "blog/videos",
+};
+const pageSlug = (name) => nestedPages[name] ?? name;
 
 mkdirSync(".reference", { recursive: true });
 const workspace = mkdtempSync(resolve(".reference/parity-"));
@@ -74,10 +83,6 @@ function prepareSites() {
   ]) {
     cpSync(file, join(astro, file));
   }
-  write(
-    astro + "/src/content/trainings/sample.md",
-    serializeMarkdown({ title: "Training", draft: true, date: "2023-01-01" }),
-  );
   for (const path of [image, cover, preview]) copyImage(path);
   const config = readFileSync(reference + "/hugo.toml", "utf8").replace(
     /\[services.googleAnalytics\][\s\S]+?(?=\[taxonomies\])/,
@@ -107,6 +112,10 @@ function prepareSites() {
 }
 
 function pageFixture(name) {
+  if (name === "contact" || name === "privacy") {
+    const { data, body } = readMarkdown("src/content/pages/" + name + ".md");
+    return { data: { ...data, type: "page", layout: "single" }, body };
+  }
   if (["books", "projects", "support", "conferences"].includes(name)) {
     const { data, body } = readMarkdown(reference + "/content/pages/" + name + ".md");
     data.date = data.date.slice(0, 10);
@@ -134,7 +143,31 @@ function pageFixture(name) {
   return { data, body: "## Introduction\n\nLearn more about **Java** and Spring Boot.\n" };
 }
 
+function writeTraining() {
+  const path = "/content/trainings/sample.md";
+  const fields = {
+    title: "Java Training",
+    date: "2023-01-01",
+    toc: true,
+    description: "Practice with Java records.",
+  };
+  const intro = [
+    "## Schedule",
+    "| Topic | Time |\n| --- | --- |\n| Records | 09:00 |\n| Testing | 10:00 |",
+    "## Examples",
+    "```java\npublic record Book(String title) {}\n```",
+    "> [!WARNING] Read this first\n> Back up **your work**.",
+  ];
+  const boxes = ["info", "tip", "warning", "important"];
+  const message = "Run the **tests** before the next exercise.";
+  const hugoBoxes = boxes.map((type) => `{{< box ${type} >}}\n${message}\n{{< /box >}}`);
+  const astroBoxes = boxes.map((type) => `> [!BOX-${type.toUpperCase()}]\n> ${message}`);
+  write(hugo + path, serializeMarkdown(fields, [...intro, ...hugoBoxes].join("\n\n")));
+  write(astro + "/src" + path, serializeMarkdown(fields, [...intro, ...astroBoxes].join("\n\n")));
+}
+
 function writeFixtures() {
+  writeTraining();
   for (const name of pages) {
     const { data, body } = pageFixture(name);
     const { layout, ...fields } = data;
@@ -162,7 +195,8 @@ function writeFixtures() {
     const file = "/" + info.slug + ".md";
     write(
       astro + "/src/content/blog/release" + file,
-      serializeMarkdown({ ...info, image: withoutImage ? undefined : cover }, body),
+      // Hugo uses one image for both card and hero. Use that same file for the hero comparison.
+      serializeMarkdown({ ...info, image: withoutImage ? undefined : preview }, body),
     );
     write(
       hugo + "/content/blog" + file,
@@ -171,12 +205,43 @@ function writeFixtures() {
   }
 }
 
+function compareFeeds() {
+  const parser = new XMLParser({ isArray: (name) => name === "item", ignoreAttributes: false });
+  function channel(path) {
+    const { channel } = parser.parse(readFileSync(path, "utf8")).rss;
+    return {
+      title: channel.title,
+      link: channel.link,
+      self: channel["atom:link"]["@_href"],
+      items: channel.item.map(({ title, link }) => ({ title, link })),
+    };
+  }
+  for (const section of [
+    "",
+    "blog/",
+    "pages/",
+    "trainings/",
+    "categories/engineering/",
+    "tags/java/",
+    "tags/spring-boot/",
+  ]) {
+    const file = "/" + section + "rss.xml";
+    assert.deepEqual(channel(astro + "/dist" + file), channel(hugo + "/public" + file), file);
+  }
+}
+
 const cases = [
   ["home", "/"],
   ["blog", "/blog/"],
   ["second", "/blog/page/2/"],
   ["term", "/tags/java/"],
+  ["term-second", "/tags/java/page/2/"],
+  ["category", "/categories/engineering/"],
   ["post", "/blog/sample-14/"],
+  ["post-cover", "/blog/sample-13/"],
+  ["pages", "/pages/"],
+  ["trainings", "/trainings/"],
+  ["training", "/trainings/sample/"],
   ["categories", "/categories/"],
   ["tags", "/tags/"],
   ["search", "/", "search"],
@@ -198,6 +263,7 @@ try {
     ...options,
     cwd: astro,
   });
+  compareFeeds();
   await compare({
     cases,
     reference: hugo + "/public",

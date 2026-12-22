@@ -43,6 +43,8 @@ function terms(entries: Entry[], field: Taxonomy) {
 export function contentIndex(published: Entry[]) {
   return {
     posts: published.filter((entry): entry is Post => entry.collection === "blog"),
+    pages: published.filter((entry) => entry.collection === "pages"),
+    trainings: published.filter((entry) => entry.collection === "trainings"),
     categories: terms(published, "categories"),
     tags: terms(published, "tags"),
   };
@@ -66,14 +68,17 @@ export function relatedPosts(post: Post, all: Post[]) {
 export function sections(index: ContentIndex) {
   return [
     { url: "/blog/", name: "Blogs", items: index.posts },
-    ...taxonomies.flatMap((field) => index[field]),
-  ];
+    { url: "/pages/", name: "Pages", items: index.pages },
+    { url: "/trainings/", name: "Trainings", items: index.trainings },
+    ...taxonomies.flatMap((field) => index[field].map((term) => ({ ...term, field }))),
+  ].filter((section) => section.url === "/blog/" || section.items.length);
 }
 export function listings(index: ContentIndex) {
   return sections(index).flatMap((list) => {
     const total = Math.max(1, Math.ceil(list.items.length / SITE.postsPerPage));
     return Array.from({ length: total }, (_, index) => ({
       title: list.name,
+      eyebrow: "field" in list ? "Tagged" : "Browse",
       base: list.url,
       path: pagePath(list.url, index + 1),
       page: index + 1,

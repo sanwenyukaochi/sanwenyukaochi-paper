@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import { type Entry, type Post, language } from "../lib/content";
+import { summary } from "../lib/summary";
 import { SITE } from "../config";
 import BaseLayout from "./BaseLayout.astro";
 import ResourceGrid from "../components/content/ResourceGrid.astro";
@@ -16,6 +17,7 @@ const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
 const template = entry.collection === "pages" ? entry.data.template : "page";
+const profile = entry.collection === "pages" ? entry.data.profile : undefined;
 const resources =
   entry.collection === "pages" && (template === "books" || template === "courses")
     ? ({ items: entry.data[template], kind: template } as const)
@@ -24,7 +26,8 @@ const resources =
 
 <BaseLayout
   title={data.title}
-  description={data.description}
+  description={summary(entry) || SITE.description}
+  canonical={data.canonical}
   image={data.image}
   lang={language(entry)}
   markdown
@@ -53,7 +56,7 @@ const resources =
         <ArticleHeader {data} {headings} />
         {template === "about" && (
           <div class="about-profile-photo">
-            <img src={SITE.authorImage} alt={SITE.author} />
+            <img src={profile?.image ?? SITE.authorImage} alt={profile?.alt ?? SITE.author} />
           </div>
         )}
         <Content />

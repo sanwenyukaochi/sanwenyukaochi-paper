@@ -34,6 +34,7 @@ categories: [Tutorials]
 - `title`、`description`、`date` 必填。`draft: true` 时摘要可以是空字符串。`author` 默认取自[站点配置](../src/config.ts)。
 - `date` 决定发布时间和排序，`updated` 记录修订时间。纯日期按当天 00:00 UTC 处理，无时区的时间也按 UTC 处理。`2026-12-16T08:00:00+08:00` 与 `2026-12-16T00:00:00Z` 表示同一时刻。未来文章需要到期后重新构建，见[预约发布](deployment.md#预约发布)。
 - `slug` 可以包含字母、数字、连字符、下划线和分层的 `/`。省略时取文件名，去掉 `.md` 和开头的 `YYYY-MM-DD-`。`index.md` 使用父目录名。文章改名时保留原有公开路径。
+- 首发在其他站点的文章可填写 `canonical: https://example.org/original/`。HTML 和 Markdown 会标明原文地址，本地页面、订阅和索引仍使用本站地址。本站首发的文章直接省略这个字段。
 - `lang` 可选 `en` 或 `zh-CN`，省略时按标题和正文是否含汉字判断。`toc` 对博客默认开启，只列二级标题。
 - `tags` 和 `categories` 使用字符串数组。同一篇文章内分别去重，忽略首尾空格和大小写，保留首次出现的写法和顺序。例如 `[Java, Spring Boot, java]` 会显示为 `Java` 和 `Spring Boot`。
 
@@ -61,9 +62,17 @@ categories: [Tutorials]
 ```markdown
 > [!TIP]
 > 提示正文可使用 **Markdown**。
+
+> [!WARNING] 开始之前
+> 请先备份数据。
+
+> [!BOX-TIP]
+> 这是带图标的绿色提示框。
 ```
 
-提示类型包括 `NOTE`、`INFO`、`TIP`、`IMPORTANT`、`WARNING` 和 `CAUTION`。音频和 YouTube 播放列表使用原生 HTML。只嵌入可信资源，放入 `public/audio/` 的文件会公开。
+普通提示支持 `NOTE`、`INFO`、`TIP`、`IMPORTANT`、`WARNING` 和 `CAUTION`。标记同行的文字作为标题，下一行开始写正文。原主题的四种图标框写作 `BOX-INFO`、`BOX-TIP`、`BOX-WARNING` 和 `BOX-IMPORTANT`。
+
+音频和 YouTube 播放列表使用原生 HTML。只嵌入可信资源，放入 `public/audio/` 的文件会公开。
 
 ```html
 <figure class="audio">
@@ -89,4 +98,6 @@ courses:
     description: "An example for authors."
 ```
 
-培训放在 [src/content/trainings/](../src/content/trainings/)，需要标题和日期，路径为 `/trainings/<slug>/`。仓库中的培训示例标记为草稿，仅供本地预览。
+公开栏目汇总在 `/pages/`。About 默认使用站点头像，需要单独设置时可在页面头部填写 `profile.image` 和 `profile.alt`。联系方式与隐私说明分别维护在 [contact.md](../src/content/pages/contact.md) 和 [privacy.md](../src/content/pages/privacy.md)。
+
+培训放在 [src/content/trainings/](../src/content/trainings/)，需要标题和日期，路径为 `/trainings/<slug>/`。仓库中的培训示例标记为草稿，仅供本地预览。首篇培训正式发布后自动生成 `/trainings/` 和 `/trainings/rss.xml`。

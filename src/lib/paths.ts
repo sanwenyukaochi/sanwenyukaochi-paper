@@ -1,5 +1,14 @@
 export const taxonomies = ["categories", "tags"] as const;
 export type Taxonomy = (typeof taxonomies)[number];
+export const redirects = {
+  "/about-me/": "/about/",
+  "/blog/about-me/": "/about/",
+  "/blog/projects/": "/projects/",
+  "/blog/tutorials/": "/tutorials/",
+  "/contact-me/": "/blog/contact-me/",
+  "/privacy_policy/": "/blog/privacy_policy/",
+  "/videos/": "/blog/videos/",
+};
 
 export function entryPath(entry: { collection: string; id: string; data: { slug?: string } }) {
   const file = entry.id

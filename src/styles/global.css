@@ -829,11 +829,13 @@ a:hover {
   color: #344054;
 }
 
-.article table {
-  border-collapse: collapse;
-  display: block;
+.table-scroll {
   margin: 1.5rem 0;
   overflow-x: auto;
+}
+
+.article table {
+  border-collapse: collapse;
   overflow-wrap: normal;
   width: 100%;
 }
@@ -1007,6 +1009,7 @@ a:hover {
 }
 
 .article pre {
+  tab-size: 4;
   background: #0f172a;
   border-radius: 8px;
   color: #e2e8f0;
@@ -1027,7 +1030,8 @@ a:hover {
   padding: 0.15rem 0.3rem;
 }
 
-.alert {
+.alert,
+.box-shortcode {
   border: 1px solid #bfdbfe;
   border-left: 5px solid #2563eb;
   border-radius: 8px;
@@ -1035,7 +1039,8 @@ a:hover {
   padding: 1rem 1rem 1rem 1.25rem;
 }
 
-.alert p {
+.alert p,
+.box-shortcode p {
   margin: 0.5rem 0 0;
 }
 
@@ -1049,7 +1054,8 @@ a:hover {
   text-transform: uppercase;
 }
 
-.alert-warning {
+.alert-warning,
+.box-shortcode.warning {
   background: #fffbeb;
   border-color: #fde68a;
   border-left-color: #f59e0b;
@@ -1060,8 +1066,38 @@ a:hover {
 }
 
 .alert-info,
-.alert-note {
+.alert-note,
+.box-shortcode.info {
   background: #eff6ff;
+}
+
+.box-shortcode {
+  color: #344054;
+  margin: 1.5rem 0 2rem;
+}
+.box-shortcode.important {
+  background: #fefce8;
+  border-color: #fef08a;
+  border-left-color: #eab308;
+}
+.box-shortcode.tip {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  border-left-color: #22c55e;
+}
+.icon-box {
+  display: inline-flex;
+  margin-right: 0.5rem;
+  vertical-align: -0.125em;
+}
+.icon-box svg {
+  fill: currentColor;
+  height: 1em;
+  width: 1em;
+}
+.box-shortcode p:first-of-type {
+  display: inline;
+  margin-top: 0;
 }
 
 .terms {
@@ -1371,7 +1407,7 @@ time {
   border: 0;
 }
 .article :is(h2, h3, h4) {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 7rem;
 }
 .copy-code {
   position: absolute;

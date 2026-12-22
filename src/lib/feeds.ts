@@ -2,27 +2,36 @@ import rss from "@astrojs/rss";
 import { SITE } from "../config";
 import type { Entry } from "./content";
 import { entryPath, markdownPath } from "./paths";
-export function feed(items: Entry[], site: URL, title: string = SITE.title) {
+import { summary } from "./summary";
+export function feed(items: Entry[], site: URL, section?: string) {
+  const lastBuild = items[0]?.data.date;
   return rss({
-    title,
-    description: SITE.description,
+    title: section ? section + " on " + SITE.title : SITE.title,
+    description: section ? "Recent content in " + section + " on " + SITE.title : SITE.description,
     site,
+    xmlns: { atom: "http://www.w3.org/2005/Atom" },
+    customData: [
+      `<atom:link href="${new URL("rss.xml", site)}" rel="self" type="application/rss+xml"/>`,
+      lastBuild && `<lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>`,
+    ].join(""),
     items: items.slice(0, 50).map((entry) => ({
       title: entry.data.title,
-      description: entry.data.description ?? entry.data.title,
+      description: summary(entry) || entry.data.title,
       pubDate: entry.data.date,
       link: entryPath(entry),
     })),
   });
 }
 export function markdown(entry: Entry, site: URL) {
-  const { title, author, description, date, updated, tags } = entry.data;
+  const { title, author, description, date, updated, tags, canonical } = entry.data;
+  const publishedDay = date?.toISOString().slice(0, 10);
+  const updatedDay = updated?.toISOString().slice(0, 10);
   const fields = [
     "Author: [" + author + "](" + site.href + ")",
-    date && "Published: " + date.toISOString().slice(0, 10),
-    updated && "Updated: " + updated.toISOString().slice(0, 10),
+    publishedDay && "Published: " + publishedDay,
+    updatedDay && updatedDay !== publishedDay && "Updated: " + updatedDay,
     tags.length ? "Topics: " + tags.join(", ") : null,
-    "Canonical: " + new URL(entryPath(entry), site).href,
+    "Canonical: " + new URL(canonical ?? entryPath(entry), site).href,
   ];
   return (
     [
@@ -39,7 +48,14 @@ export function indexText(items: Entry[], site: URL) {
   const lines = [
     "# Blog of " + SITE.title,
     "> " + SITE.description,
-    "[Full corpus](" + new URL("llms-full.txt", site) + ")",
+    "[About this site](" + new URL("about/", site) + ")",
+    "## Programmatic access",
+    "Use the [article index](" +
+      new URL("llms.txt", site) +
+      ") below or download the [full corpus](" +
+      new URL("llms-full.txt", site) +
+      ").",
+    'For a single entry, replace the trailing slash with `.md` or follow the HTML `<link rel="alternate" type="text/markdown">`.',
     "## All articles",
   ];
   let year;

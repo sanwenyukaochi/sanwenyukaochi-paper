@@ -13,6 +13,8 @@ npm run dev
 
 打开 [本地首页](http://localhost:4321/)，端口以终端输出为准。开发服务器可以预览未发布的内容，请仅在本机使用。
 
+[栏目索引](http://localhost:4321/pages/)汇总所有公开栏目。订阅全站更新使用 `/rss.xml`，只看博客文章使用 `/blog/rss.xml`。完整地址见[公开输出](docs/architecture.md#公开输出)。
+
 ## 写第一篇文章
 
 在另一个终端的仓库根目录执行以下命令，脚本会打印新建的草稿路径。
@@ -43,7 +45,7 @@ npm run build
 | 单独生成图片，默认排除草稿 | `npm run images:optimize` |
 | 重新检查已有的 `dist/` | `npm run check:dist` |
 | 验证页面交互与个人站截图 | 构建后依次执行 `npm run test:e2e`、`npm run test:visual` |
-| 对照固定版本的 Hugo 主题 | `npm run test:parity`，需额外环境，见[视觉验收](docs/visual-acceptance.md) |
+| 对照固定版本的 Hugo 主题和订阅 | `npm run test:parity`，需额外环境，见[视觉验收](docs/visual-acceptance.md) |
 | 清理 `dist/` 和 `.astro/` | `npm run clean` |
 
 ## 维护手册

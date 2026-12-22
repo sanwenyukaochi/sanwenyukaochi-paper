@@ -3,6 +3,7 @@ import { contentIndex, listings, loadContent, type ContentIndex, type Entry } fr
 import {
   assertUnique,
   entryPath,
+  redirects,
   routeParam,
   taxonomies,
   taxonomyPath,
@@ -14,6 +15,7 @@ import PostLayout from "../layouts/PostLayout.astro";
 import Listing from "../components/blog/Listing.astro";
 
 type Page =
+  | { kind: "redirect"; target: string }
   | { kind: "entry"; entry: Entry }
   | { kind: "taxonomy"; field: Taxonomy }
   | { kind: "listing"; list: ReturnType<typeof listings>[number] };
@@ -25,16 +27,21 @@ export async function getStaticPaths() {
   const route = (path: string, props: Page) => ({ path, props });
   const routes = [
     ...details.map((entry) => route(entryPath(entry), { kind: "entry", entry })),
-    ...listings(index).map((list) => route(list.path, { kind: "listing", list })),
+    ...listings(index).flatMap((list) => {
+      const page = route(list.path, { kind: "listing", list });
+      if (list.page !== 1) return [page];
+      return [page, route(list.base + "page/1/", { kind: "redirect", target: list.base })];
+    }),
     ...taxonomies.map((field) => route(taxonomyPath(field), { kind: "taxonomy", field })),
   ];
-  assertUnique(["/", "/404/", "/videos/", ...routes.map(({ path }) => path)]);
+  assertUnique(["/", "/404/", ...Object.keys(redirects), ...routes.map(({ path }) => path)]);
   return routes.map(({ path, props }) => ({
     params: { page: routeParam(path) },
     props: { ...props, index },
   }));
 }
 const props = Astro.props;
+if (props.kind === "redirect") return Astro.redirect(encodeURI(props.target), 301);
 const { index } = props;
 const heading = props.kind === "taxonomy" ? (props.field === "tags" ? "Tags" : "Categories") : "";
 ---
@@ -60,7 +67,7 @@ const heading = props.kind === "taxonomy" ? (props.field === "tags" ? "Tags" : "
 {props.kind === "listing" && (
   <BaseLayout title={props.list.title} rss={props.list.base + "rss.xml"}>
     <section class="hero">
-      <p class="eyebrow">{props.list.base === "/blog/" ? "Browse" : "Tagged"}</p>
+      <p class="eyebrow">{props.list.eyebrow}</p>
       <h1>{props.list.title}</h1>
     </section>
     <Listing items={props.list.items} {index} pagination={props.list} />

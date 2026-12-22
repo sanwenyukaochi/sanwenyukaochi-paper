@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node
 import { channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
 
 const selectors =
-  ".site-header,.site-brand,header nav,.site-header__actions,main,h1,.post-card,.list-sidebar,.article-toc,.article__hero,.book-card,.course-card,.pagination,.site-footer,.search-modal__dialog,.site-agents__menu";
+  ".site-header,.site-brand,header nav,.site-header__actions,main,h1,.post-card,.list-sidebar,.article-toc,.article__hero,.article table,.article pre,.alert,.box-shortcode,.book-card,.course-card,.pagination,.site-footer,.search-modal__dialog,.site-agents__menu";
 async function capture(page, path, action) {
   const response = await page.goto(origin + path);
   if (!response.ok()) throw Error("Missing " + path);

@@ -9,9 +9,10 @@ import "../styles/global.css";
 interface Props {
   title?: string;
   description?: string;
+  canonical?: string;
   image?: string;
   lang?: string;
-  article?: { date: Date; updated?: Date; author: string };
+  article?: { date: Date; updated?: Date; author: string; tags: string[] };
   markdown?: boolean;
   rss?: string;
 }
@@ -25,7 +26,9 @@ const {
   rss = "/rss.xml",
 } = Astro.props;
 const absolute = (path: string) => new URL(path, Astro.site).href;
-const canonical = absolute(Astro.url.pathname === "/404/" ? "/404.html" : Astro.url.pathname);
+const canonical =
+  Astro.props.canonical ??
+  absolute(Astro.url.pathname === "/404/" ? "/404.html" : Astro.url.pathname);
 const imageUrl = absolute(image);
 const markdownHref = markdown && markdownPath(Astro.url.pathname);
 const pageTitle = title ? title + " | " + SITE.title : SITE.title;
@@ -61,10 +64,20 @@ const schema = article
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" href={absolute(rss)} title={SITE.title} />
     {AI_FILES.map((file) => (
-      <link rel="alternate" type="text/plain" href={absolute("/" + file)} title={file} />
+      <link
+        rel="alternate"
+        type="text/plain"
+        href={absolute("/" + file)}
+        title={file === "llms.txt" ? "LLMs.txt (Summary & Index)" : "LLMs-full.txt (Full Corpus)"}
+      />
     ))}
     {markdownHref && (
-      <link rel="alternate" type="text/markdown" href={absolute(markdownHref)} title={pageTitle} />
+      <link
+        rel="alternate"
+        type="text/markdown"
+        href={absolute(markdownHref)}
+        title={title + " (Markdown)"}
+      />
     )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -72,14 +85,26 @@ const schema = article
     <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:site_name" content={SITE.title} />
-    <meta property="og:title" content={pageTitle} />
+    <meta property="og:title" content={title ?? SITE.title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={imageUrl} />
     <meta property="og:locale" content={lang === "en" ? "en_US" : "zh_CN"} />
-    {article && <meta property="article:published_time" content={article.date.toISOString()} />}
+    {article && (
+      <>
+        <meta property="article:section" content="blog" />
+        <meta property="article:published_time" content={article.date.toISOString()} />
+        <meta
+          property="article:modified_time"
+          content={(article.updated ?? article.date).toISOString()}
+        />
+        {article.tags.map((tag) => (
+          <meta property="article:tag" content={tag} />
+        ))}
+      </>
+    )}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:title" content={title ?? SITE.title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     {(article || Astro.url.pathname === "/about/" || Astro.url.pathname === "/") && (
@@ -100,11 +125,11 @@ const schema = article
         Machine-readable versions of this site:{" "}
         {AI_FILES.map((file) => (
           <>
-            <a href={"/" + file}>{file}</a>,{" "}
+            <a href={"/" + file}>{file}</a> ({file === "llms.txt" ? "index" : "full corpus"}),{" "}
           </>
         ))}
         <a href="/sitemap-index.xml">sitemap.xml</a>
-        {markdownHref && <a href={markdownHref}> Markdown</a>}
+        {markdownHref && <a href={markdownHref}> Markdown version of this page</a>}
       </p>
     </noscript>
     <Header />

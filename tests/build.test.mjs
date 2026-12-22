@@ -16,6 +16,7 @@ import { XMLParser } from "fast-xml-parser";
 import sharp from "sharp";
 import { readMarkdown, serializeMarkdown } from "../scripts/articles.mjs";
 import { SITE } from "../src/config.ts";
+import { redirects } from "../src/lib/paths.ts";
 
 const privateMarker = "private-sentinel";
 
@@ -89,18 +90,35 @@ function writePosts(write) {
     {
       title: "中文测试",
       description: "Unicode route",
+      image: "/images/published.webp",
       date: "2026-01-01",
+      updated: "2026-02-02",
+      canonical: "https://example.org/original/",
       tags: ["中文", "Java", "java", "中文"],
       categories: ["Backend", " backend "],
     },
     [
       "> [!TIP]\n> **Try** it",
+      "> [!WARNING] **Important** notice\n> Make a backup.",
+      "> [!BOX-INFO]\n> Read **carefully**.\n>\n> Second paragraph.",
+      "| A | B |\n|---|---|\n| 1 | 2 |",
       "> Normal",
       '<audio controls src="/audio/demo.mp3"></audio>',
       '<iframe title="Tutorials" src="https://www.youtube-nocookie.com/embed/videoseries?list=PLdemo" allowfullscreen></iframe>',
     ].join("\n\n"),
   );
   write("public/audio/demo.mp3", "sample");
+  write(
+    "src/content/trainings/java.md",
+    serializeMarkdown(
+      { title: "Java class", date: "2025-01-01" },
+      "Read the **course** [notes](/about/).",
+    ),
+  );
+  write(
+    "src/content/trainings/future.md",
+    serializeMarkdown({ ...hidden, date: "2999-01-01", draft: false }),
+  );
   // The real tutorials page links to a post excluded from this isolated build.
   write("src/content/pages/tutorials.md", serializeMarkdown({ title: "Tutorials" }));
 }
@@ -134,6 +152,13 @@ test("isolated production build", async (t) => {
   });
 
   const page = read("blog/中文测试/index.html");
+  await t.test("cards load the preview while article covers retain the full image", () => {
+    assert.match(
+      read("index.html"),
+      /class="post-card__image" src="\/preview-images\/published.webp"/,
+    );
+    assert.match(page, /class="article__hero" src="\/images\/published.webp"/);
+  });
   await t.test("production enables the configured integrations", () => {
     assert.match(page, /example-test\.disqus\.com/);
     assert.match(page, /googletagmanager\.com/);
@@ -142,10 +167,65 @@ test("isolated production build", async (t) => {
   await t.test("Markdown preserves alerts, inline formatting, ordinary quotes and media", () => {
     assert.match(page, /alert-tip/);
     assert.match(page, /<strong>Try<\/strong>/);
+    assert.match(
+      page,
+      /class="alert__title"><strong>Important<\/strong> notice<\/p>\s*<p>Make a backup/,
+    );
+    assert.match(page, /class="box-shortcode info"><span class="icon-box"><svg/);
+    assert.match(page, /<strong>carefully<\/strong>\.<\/p>\s*<p>Second paragraph\./);
+    assert.match(page, /class="table-scroll"><table>/);
     assert.match(page, /<blockquote>\s*<p>Normal/);
     assert.match(page, /<audio controls/);
     assert.match(page, /<iframe title="Tutorials"/);
   });
+
+  await t.test(
+    "canonical and article metadata agree across formats without moving the local URL",
+    () => {
+      assert.match(page, /rel="canonical" href="https:\/\/example\.org\/original\/"/);
+      assert.match(page, /property="article:modified_time" content="2026-02-02T00:00:00\.000Z"/);
+      assert.match(page, /property="article:section" content="blog"/);
+      assert.equal(page.match(/property="article:tag"/g)?.length, 2);
+      assert.match(read("blog/中文测试.md"), /Canonical: https:\/\/example\.org\/original\//);
+      assert.match(read("llms.txt"), /## Programmatic access/);
+      assert.ok(decodeURI(read("llms.txt")).includes("https://site.test/blog/中文测试.md"));
+    },
+  );
+
+  await t.test("collection indexes and feeds use public entries and plain text excerpts", () => {
+    for (const [section, url] of [
+      ["pages", "/about/"],
+      ["trainings", "/trainings/java/"],
+    ]) {
+      const html = read(section + "/index.html");
+      assert.ok(html.includes('href="' + url + '"'));
+      assert.match(html, /class="eyebrow">Browse</);
+      const xml = read(section + "/rss.xml");
+      assert.ok(xml.includes("<link>https://site.test/" + section + "/</link>"));
+      assert.ok(xml.includes("<link>https://site.test" + url + "</link>"));
+      assert.ok(!xml.includes("/trainings/example/"));
+    }
+    assert.match(read("trainings/index.html"), /<p>Read the course notes\.<\/p>/);
+    assert.match(read("trainings/rss.xml"), /<description>Read the course notes\.<\/description>/);
+  });
+
+  await t.test(
+    "legacy and first-page URLs point to canonical lists and stay out of the sitemap",
+    () => {
+      const sitemap = read("sitemap-0.xml");
+      const aliases = {
+        ...redirects,
+        "/blog/page/1/": "/blog/",
+        "/tags/中文/page/1/": "/tags/中文/",
+      };
+      for (const [alias, target] of Object.entries(aliases)) {
+        const html = read(alias.slice(1) + "index.html");
+        assert.match(html, /http-equiv="refresh"/i);
+        assert.ok(decodeURI(html).includes("https://site.test" + target), alias);
+        assert.ok(!decodeURI(sitemap).includes("https://site.test" + alias + "</loc>"), alias);
+      }
+    },
+  );
 
   await t.test("labels keep the first spelling and order across HTML and Markdown", () => {
     const home = read("index.html");
@@ -157,9 +237,13 @@ test("isolated production build", async (t) => {
   });
 
   await t.test("each feed has its own title and lists each post once", () => {
-    const parser = new XMLParser({ isArray: (name) => name === "item" });
+    const parser = new XMLParser({ isArray: (name) => name === "item", ignoreAttributes: false });
+    const root = parser.parse(read("rss.xml")).rss.channel;
+    assert.equal(root.title, SITE.title);
+    assert.equal(root.item.filter((item) => item.title === "中文测试").length, 1);
+    assert.ok(root.item.some((item) => item.link === "https://site.test/about/"));
+    assert.ok(root.item.some((item) => item.link === "https://site.test/trainings/java/"));
     for (const [section, title] of [
-      ["", SITE.title],
       ["blog/", "Blogs"],
       ["tags/中文/", "中文"],
       ["tags/java/", "Java"],
@@ -167,7 +251,9 @@ test("isolated production build", async (t) => {
     ]) {
       const file = section + "rss.xml";
       const { channel } = parser.parse(read(file)).rss;
-      assert.equal(channel.title, title, file);
+      assert.equal(channel.title, title + " on " + SITE.title, file);
+      assert.equal(decodeURI(channel.link), "https://site.test/" + section, file);
+      assert.equal(channel["atom:link"]["@_href"], channel.link + "rss.xml", file);
       assert.deepEqual(
         channel.item.map((item) => item.title),
         ["中文测试"],

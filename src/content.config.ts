@@ -37,6 +37,10 @@ const fields = {
   author: text.default(SITE.author),
   lang: z.enum(["en", "zh-CN"]).optional(),
   slug: text.optional(),
+  canonical: z
+    .httpUrl()
+    .transform((url) => new URL(url).href)
+    .optional(),
   draft: z.boolean().default(false),
   image: text.optional(),
   tags: labels,
@@ -57,6 +61,7 @@ const pages = defineCollection({
   schema: z.object({
     ...fields,
     template: z.enum(["about", "books", "courses", "support", "page"]).default("page"),
+    profile: z.object({ image: text, alt: text.optional() }).optional(),
     books: z.array(resource).default([]),
     courses: z.array(resource).default([]),
   }),

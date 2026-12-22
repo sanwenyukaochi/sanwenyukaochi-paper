@@ -7,7 +7,7 @@
 | 项目 | 基准 |
 |---|---|
 | 参考版本 | [sivalabs-hugo · bc18e038](https://github.com/sivalabs/sivalabs-hugo/tree/bc18e0382c44fb286b26891a11746c353ed43f32) |
-| 本机环境 | macOS arm64，Node 24.24.0，Playwright 1.66.0，Chrome 159.0.8154.60 |
+| 本机环境 | macOS arm64，Node 24.24.0，Playwright 1.66.0，Chrome 159.0.8154.110 |
 | 浏览器 | en-US、UTC、浅色、DPR 1、禁用截图动画、隐藏光标 |
 | 视口（CSS px） | 1920×1080、1440×900、1280×800、768×1024、390×844、375×667 |
 
@@ -17,8 +17,9 @@
 
 额外准备 Hugo Extended 0.168.0、curl 和 tar，执行 `npm run test:parity`。首次下载固定版本到 `.reference/`，之后复用缓存。[对照脚本](../scripts/compare-hugo.mjs)在临时目录中独立构建两站，结束时清理临时目录，不覆盖个人内容、`dist/` 或截图基准。
 
-- 两站共用 14 篇样例、8 个栏目、头像、社交账号和配图。Books、Projects、Support、Conferences 使用固定版本的内容，按各自日期去掉时分秒。其余样例覆盖分页、无图文章、目录、提示框和课程卡片。
-- 每个视口检查 17 个状态，两个手机视口各增加展开导航，共 104 组。报告在 `test-results/parity/results.json`。例如 `home-1280-hugo.png` 是参考图，`home-1280.png` 是 Astro 图。
+- 两站共用 14 篇博客样例、10 个栏目和 1 篇培训样例。Books、Projects、Support、Conferences 使用固定版本的内容，按各自日期去掉时分秒。联系与隐私页使用个人站文案。带图文章在两站使用相同的图片文件，个人站仍保留列表缩略图和详情大图的区分。
+- 先比较首页、博客、栏目、培训、一个分类和两个标签的 7 份 RSS，检查标题、频道链接、订阅地址、条目标题、链接及顺序。
+- 每个视口检查 25 个状态，两个手机视口各增加展开导航，共 152 组。覆盖列表分页、带图及无图文章、目录、表格、Java 代码、带标题的警告、四种图标框和课程卡片。报告在 `test-results/parity/results.json`。例如 `home-1280-hugo.png` 是参考图，`home-1280.png` 是 Astro 图。
 
 ## 第二步 · 个人站回归
 
@@ -29,7 +30,7 @@ npm run test:e2e
 npm run test:visual
 ```
 
-交互测试覆盖导航、弹窗、键盘焦点、搜索目标、复制和布局。截图测试比较首页、博客、Redis 文章、About 和搜索弹窗，另加两个手机菜单，共 32 组。原图与坐标在 [tests/baselines/](../tests/baselines/)，本次结果在 `test-results/personal/results.json`。
+交互测试覆盖导航、弹窗、键盘焦点、搜索目标、复制和布局。六个视口还会实际点击目录，检查目标标题与固定页眉的位置，以及正文表格的宽度和滚动方式。截图测试比较首页、博客、Redis 文章、About 和搜索弹窗，另加两个手机菜单，共 32 组。原图与坐标在 [tests/baselines/](../tests/baselines/)，本次结果在 `test-results/personal/results.json`。
 
 ## 如何判定
 

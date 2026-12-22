@@ -4,10 +4,13 @@ import { serve, origin, viewports } from "../scripts/browser.mjs";
 const redisPost = "/blog/redis-stack-cluster-docker-compose/";
 const layoutPaths = [
   "/blog/",
+  "/pages/",
   redisPost,
   "/blog/agile-user-story-for-junior-developers/",
   "/blog/hexagonal-architecture-order-service-module-boundary/",
   "/about/",
+  "/blog/contact-me/",
+  "/blog/privacy_policy/",
   "/courses/",
   "/tutorials/",
   "/projects/",
@@ -40,6 +43,29 @@ async function checkLayout(page: Page, path: string) {
       .map((el) => el.className || el.tagName);
   });
   expect(problems, path).toEqual([]);
+  if (path === redisPost) {
+    const link = page.locator(".article-toc a").first();
+    await link.click();
+    await expect(page.locator("h2:target")).toBeInViewport();
+    const gap = await page.evaluate(() => {
+      const heading = document.querySelector("h2:target")!.getBoundingClientRect();
+      return heading.top - document.querySelector(".site-header")!.getBoundingClientRect().bottom;
+    });
+    expect(gap, "TOC target below the sticky header").toBeGreaterThanOrEqual(0);
+    const tablesFit = await page.locator(".article table").evaluateAll(
+      (tables) =>
+        tables.length > 0 &&
+        tables.every((table) => {
+          const container = table.parentElement!;
+          const width = table.getBoundingClientRect().width;
+          return (
+            width >= container.clientWidth - 1 &&
+            (width <= container.clientWidth + 1 || getComputedStyle(container).overflowX === "auto")
+          );
+        }),
+    );
+    expect(tablesFit, "full-width or horizontally scrollable tables").toBe(true);
+  }
 }
 
 for (const [width, height] of viewports) {

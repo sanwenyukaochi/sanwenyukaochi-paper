@@ -2,11 +2,12 @@
 import type { Entry } from "../../lib/content";
 import { entryPath, previewPath, taxonomyPath } from "../../lib/paths";
 import { formatDate } from "../../lib/publication";
+import { summary } from "../../lib/summary";
 interface Props {
   post: Entry;
 }
 const { post } = Astro.props;
-const { image, title, date, tags, categories, description } = post.data;
+const { image, title, date, tags, categories } = post.data;
 const url = entryPath(post);
 ---
 
@@ -32,7 +33,7 @@ const url = entryPath(post);
     <h2>
       <a href={url}>{title}</a>
     </h2>
-    <p>{description}</p>
+    <p>{summary(post)}</p>
     {tags.length > 0 && (
       <div class="post-card__tags" aria-label="Tags">
         {tags.map((tag) => (
