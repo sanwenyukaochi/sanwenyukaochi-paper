@@ -35,6 +35,26 @@ test("Markdown round trips preserve horizontal rules in the body", (t) => {
   assert.deepEqual(readMarkdown(file), { data, body });
 });
 
+test("clean preserves directories in use by Astro dev and preview", (t) => {
+  const { path, write, run } = createProject(t);
+  const lock = JSON.stringify({ pid: process.pid });
+  write(".astro/dev.json", lock);
+  write(".astro/preview.json", lock);
+  write("dist/index.html", "preview");
+  run("scripts/clean.mjs");
+  assert.ok(existsSync(path("dist/index.html")));
+  assert.ok(existsSync(path(".astro/preview.json")));
+
+  rmSync(path(".astro/preview.json"));
+  run("scripts/clean.mjs");
+  assert.ok(!existsSync(path("dist")));
+  assert.ok(existsSync(path(".astro/dev.json")));
+
+  rmSync(path(".astro/dev.json"));
+  run("scripts/clean.mjs");
+  assert.ok(!existsSync(path(".astro")));
+});
+
 function createProject(t) {
   const dir = workspace(t);
   const path = (name) => resolve(dir, name);
@@ -132,10 +152,15 @@ test("isolated production build", async (t) => {
     .png()
     .toBuffer();
   write("raw-images/blog/draft/private.png", image);
+  write("public/images/blog/draft/old.webp", image);
   write("raw-images/published.png", image);
   run("scripts/optimize-images.mjs", "--drafts");
-  assert.ok(existsSync(path("public/images/blog/draft/private.webp")));
+  assert.ok(!existsSync(path("public/images/blog/draft/old.webp")));
   run("scripts/optimize-images.mjs");
+  for (const size of ["images", "preview-images"]) {
+    assert.ok(existsSync(path(`.astro/${size}/blog/draft/private.webp`)));
+    assert.ok(!existsSync(path(`public/${size}/blog/draft/private.webp`)));
+  }
   const meta = await sharp(path("public/preview-images/published.webp")).metadata();
   assert.deepEqual([meta.width, meta.height], [600, 340]);
   run(resolve("node_modules/astro/bin/astro.mjs"), "build");

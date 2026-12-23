@@ -17,6 +17,12 @@ if (
   url.password
 )
   throw Error("Expected a site origin");
+const development = process.env.NODE_ENV === "development";
+const draftImages = {
+  find: /^\/((?:preview-)?images\/(?:[^/]+\/)*draft\/)/i,
+  replacement: "/.astro/$1",
+};
+
 export default defineConfig({
   site: url.origin,
   output: "static",
@@ -31,5 +37,13 @@ export default defineConfig({
   ],
   redirects,
   markdown: { processor: satteri({ hastPlugins: [callouts, tables] }), shikiConfig: { theme } },
-  vite: { define: { "import.meta.env.CONTEXT": JSON.stringify(process.env.CONTEXT ?? "") } },
+  vite: {
+    define: { "import.meta.env.CONTEXT": JSON.stringify(process.env.CONTEXT ?? "") },
+    // Astro check and build also optimize dependencies, with different Vite options.
+    cacheDir: development ? "node_modules/.vite-dev" : "node_modules/.vite",
+    resolve: { alias: development ? [draftImages] : [] },
+    server: {
+      watch: { ignored: ["**/.reference/**", "**/playwright-report/**", "**/tests/baselines/**"] },
+    },
+  },
 });

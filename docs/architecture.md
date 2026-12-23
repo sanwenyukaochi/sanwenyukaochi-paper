@@ -11,7 +11,8 @@ src/content/{blog,pages,trainings}
     ├─ details → 详情页
     └─ published → 列表、分类、标签、相关推荐、RSS 和 Markdown
 
-raw-images/ → scripts/optimize-images.mjs → public/{images,preview-images}/
+raw-images/ → scripts/optimize-images.mjs → public/{images,preview-images}/（公开图）
+                                         → .astro/{images,preview-images}/（本机草稿图）
 页面与静态资源 → astro build → dist/ → scripts/check-dist.mjs
 ```
 
@@ -19,6 +20,7 @@ raw-images/ → scripts/optimize-images.mjs → public/{images,preview-images}/
 - [内容读取](../src/lib/content.ts)的 `loadContent()` 返回 `published` 和 `details`。仅在开发模式下，`details` 额外包含草稿和未来条目。构建公开页面时两者一致。
 - `contentIndex(published)` 生成博客、栏目、培训、分类和标签索引。`src/pages/[...page].astro` 在生成路由时构建一次，供列表、文章侧栏和相关推荐复用。首页与 RSS 也使用相同的索引规则。缺少摘要的栏目与培训由[摘要提取器](../src/lib/summary.ts)读取渲染后的正文，生成约 150 个字符的纯文本摘要。
 - [路径规则](../src/lib/paths.ts)统一处理条目、分类、标签、分页、预览图和 Markdown 地址。动态页面与保留路径冲突时构建失败。
+- [开发配置](../astro.config.mjs)把草稿图片地址映射到 `.astro/`，用独立的 Vite 缓存避免检查和构建替换开发依赖。开发服务忽略临时项目、测试报告和截图基准，继续监听内容和源码。
 
 ## 功能与代码位置
 

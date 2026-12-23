@@ -37,6 +37,8 @@ npm run build
 
 `check` 包含 Astro 类型检查、ESLint 和 Prettier。`npm test` 验证发布规则并在临时目录做一次隔离构建。`build` 优化图片、生成 `dist/`，随后自动执行 `check:dist`，检查站内链接、锚点、图片引用、XML 和文章可见性。
 
+可以保持 `npm run dev` 运行，在另一个终端执行检查、测试和构建。构建会保留本地草稿预览。新建文章、修改源码或格式化实际发生变化的文件时，开发页仍会正常刷新。
+
 | 要做的事 | 命令 |
 |---|---|
 | 查看刚构建的站点 | `npm run preview` |
@@ -46,7 +48,9 @@ npm run build
 | 重新检查已有的 `dist/` | `npm run check:dist` |
 | 验证页面交互与个人站截图 | 构建后依次执行 `npm run test:e2e`、`npm run test:visual` |
 | 对照固定版本的 Hugo 主题和订阅 | `npm run test:parity`，需额外环境，见[视觉验收](docs/visual-acceptance.md) |
-| 清理 `dist/` 和 `.astro/` | `npm run clean` |
+| 清理未占用的 `dist/` 和 `.astro/` | `npm run clean` |
+
+`clean` 检测到开发服务正在运行时保留 `.astro/`，检测到预览服务正在运行时同时保留 `dist/` 和 `.astro/`。需要清空两个目录时，先停止这两个服务。
 
 ## 维护手册
 

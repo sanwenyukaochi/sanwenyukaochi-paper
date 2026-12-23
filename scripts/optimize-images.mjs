@@ -7,7 +7,8 @@ const directories = ["images", "preview-images"];
 const outputs = new Set();
 const jobs = [];
 for (const file of await readdir("raw-images", { recursive: true })) {
-  if (!preview && file.split(sep).includes("draft")) continue;
+  const draft = file.split(sep).some((part) => part.toLowerCase() === "draft");
+  if (draft && !preview) continue;
   if (!/\.(jpe?g|png|webp|gif|svg)$/i.test(file)) continue;
   const source = join("raw-images", file);
   const preserve = /\.(svg|gif)$/i.test(file);
@@ -16,7 +17,7 @@ for (const file of await readdir("raw-images", { recursive: true })) {
     : file.slice(0, -extname(file).length).replace(/\.md$/i, "") + ".webp";
   const { mtimeMs } = await stat(source);
   for (const size of directories) {
-    const target = join("public", size, name);
+    const target = join(draft ? ".astro" : "public", size, name);
     if (outputs.has(target.toLowerCase())) throw Error("Image output collision: " + target);
     outputs.add(target.toLowerCase());
     jobs.push(async () => {
@@ -32,8 +33,7 @@ for (const file of await readdir("raw-images", { recursive: true })) {
     });
   }
 }
-for (const size of directories) {
-  const dir = join("public", size);
+async function cleanStaleImages(dir) {
   await mkdir(dir, { recursive: true });
   for (const name of await readdir(dir, { recursive: true })) {
     const path = join(dir, name);
@@ -44,6 +44,10 @@ for (const size of directories) {
     )
       await unlink(path);
   }
+}
+for (const size of directories) {
+  await cleanStaleImages(join("public", size));
+  if (preview) await cleanStaleImages(join(".astro", size));
 }
 for (let i = 0; i < jobs.length; i += 4)
   await Promise.all(jobs.slice(i, i + 4).map((job) => job()));

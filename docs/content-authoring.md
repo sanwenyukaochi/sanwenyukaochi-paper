@@ -49,8 +49,8 @@ categories: [Tutorials]
 
 封面写作 `image: /images/blog/release/demo.webp`。列表会自动使用 `/preview-images/blog/release/demo.webp`，详情与社交卡片使用完整图。正文使用 `![图片说明](/images/blog/release/demo.webp)`。
 
-- `npm run dev` 启动时生成草稿图和公开图。新增原图后可另开终端执行 `npm run images:optimize -- --drafts`。
-- `npm run images:optimize` 和 `npm run build` 会清除草稿衍生图。避免同时执行两种模式。构建后如需继续预览草稿，重新生成草稿图。
+- `npm run dev` 启动时生成草稿图和公开图。草稿图缓存在 `.astro/`，文章中仍使用表格中的路径。新增、移动或删除草稿原图后，执行 `npm run images:optimize -- --drafts` 更新缓存。
+- `npm run images:optimize` 和 `npm run build` 只处理公开图，保留正在预览的草稿图。草稿图不会进入 `dist/`，仅能在开发服务中预览。
 - JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。脚本按修改时间跳过已有结果，输出路径忽略大小写后不能重名。
 
 **预约时间只控制文章。** 公开目录下的图片即使没有文章引用，也会随构建发布。需保密的素材请留在草稿目录，准备公开后再移动并提交。
