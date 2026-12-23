@@ -31,9 +31,9 @@ categories: [Tutorials]
 ---
 ```
 
-- `title`、`description`、`date` 必填。`draft: true` 时摘要可以是空字符串。`author` 默认取自[站点配置](../src/config.ts)。
+- `title`、`description`、`date` 必填。`draft: true` 时摘要可以是空字符串。`author` 默认取自[站点配置](../src/config/site.ts)。
 - `date` 决定发布时间和排序，`updated` 记录修订时间。纯日期按当天 00:00 UTC 处理，无时区的时间也按 UTC 处理。`2026-12-16T08:00:00+08:00` 与 `2026-12-16T00:00:00Z` 表示同一时刻。未来文章需要到期后重新构建，见[预约发布](deployment.md#预约发布)。
-- `slug` 可以包含字母、数字、连字符、下划线和分层的 `/`。省略时取文件名，去掉 `.md` 和开头的 `YYYY-MM-DD-`。`index.md` 使用父目录名。文章改名时保留原有公开路径。
+- `slug` 可以包含字母、数字、连字符、下划线和分层的 `/`。省略时取文件名，去掉 `.md` 和开头的 `YYYY-MM-DD-`。`index.md` 使用父目录名。文章改名时保留原有公开路径。未公开的稿件可以暂时使用带空格的文件名。生成详情地址前需补上合法的 `slug` 或重命名文件，开发预览也需要合法地址。
 - 首发在其他站点的文章可填写 `canonical: https://example.org/original/`。HTML 和 Markdown 会标明原文地址，本地页面、订阅和索引仍使用本站地址。本站首发的文章直接省略这个字段。
 - `lang` 可选 `en` 或 `zh-CN`，省略时按标题和正文是否含汉字判断。`toc` 对博客默认开启，只列二级标题。
 - `tags` 和 `categories` 使用字符串数组。同一篇文章内分别去重，忽略首尾空格和大小写，保留首次出现的写法和顺序。例如 `[Java, Spring Boot, java]` 会显示为 `Java` 和 `Spring Boot`。
@@ -52,6 +52,7 @@ categories: [Tutorials]
 
 - 专属原图直接放在 `release/<slug>/` 下。多级 slug 使用相同层级的目录。只有归属文章已公开，才生成大图和预览图。共享素材放在 `common/`，博客目录外的通用素材默认公开。
 - 旧封面可以直接放在 `release/` 下，文件名可用 slug 或 Markdown 文件名，例如 `demo.png`、`2026-01-01-demo.png`。如果一个文件同时匹配多篇文章，即使其中一篇还在预约中，图片命令和构建都会报 `Ambiguous image owner`。把图片移入对应文章的 `<slug>/` 目录，更新 `image` 和正文链接后再构建。
+- 检查封面归属时，同站图片链接会去掉查询参数和片段，解码路径并统一大小写和 Unicode 表示。例如 `demo.webp?v=2` 和 `%64emo.webp#cover` 指向同一张图。未发布文章的显式封面引用也参与冲突检查。
 - `npm run dev` 启动时生成本机预览，监听原图的新增、替换、移动和删除。草稿和预约图可直接预览。`npm run images:optimize` 只更新公开图，无需手动刷新草稿缓存。
 - JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。输出路径忽略大小写后不能重名。
 

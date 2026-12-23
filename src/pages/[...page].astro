@@ -1,15 +1,16 @@
 ---
-import { contentIndex, listings, loadContent, type ContentIndex, type Entry } from "../lib/content";
+import { contentIndex, listings } from "../lib/content/listings";
+import { firstPageAlias } from "../lib/routing/pagination";
+import { loadContent, type ContentIndex, type Entry } from "../adapters/content";
 import {
   assertUnique,
   entryPath,
-  firstPageAlias,
   redirects,
   routeParam,
   taxonomies,
   taxonomyPath,
   type Taxonomy,
-} from "../lib/paths";
+} from "../lib/routing/paths";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageLayout from "../layouts/PageLayout.astro";
 import PostLayout from "../layouts/PostLayout.astro";
@@ -66,7 +67,11 @@ const heading = props.kind === "taxonomy" ? (props.field === "tags" ? "Tags" : "
   </BaseLayout>
 )}
 {props.kind === "listing" && (
-  <BaseLayout title={props.list.title} rss={props.list.base + "rss.xml"}>
+  <BaseLayout
+    title={props.list.title}
+    navigationPath={props.list.base}
+    rss={props.list.base + "rss.xml"}
+  >
     <section class="hero">
       <p class="eyebrow">{props.list.eyebrow}</p>
       <h1>{props.list.title}</h1>

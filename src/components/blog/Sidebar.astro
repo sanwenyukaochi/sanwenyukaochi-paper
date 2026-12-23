@@ -1,7 +1,7 @@
 ---
-import type { ContentIndex } from "../../lib/content";
-import { entryPath, taxonomyPath } from "../../lib/paths";
-import { formatDate } from "../../lib/publication";
+import type { ContentIndex } from "../../adapters/content";
+import { entryPath, taxonomyPath } from "../../lib/routing/paths";
+import { formatDate } from "../../lib/publication/publication";
 interface Props {
   index: ContentIndex;
 }

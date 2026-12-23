@@ -15,9 +15,10 @@
 ## 各层职责
 
 - `npm run check` 执行 Astro 严格类型检查、ESLint 和 Prettier。`npm run lint`、`npm run format:check` 可单独定位问题。`npm run format` 会写入格式化结果。
-- [规则测试](../tests/publishing.test.mjs)覆盖 UTC 边界、图片归属、路径、分类、分页别名和无效索引。
-- [固定测试站](../tests/project.mjs)在 `.reference/` 中生成独立栏目和培训样本，不复制个人内容集合或生成图片。[构建测试](../tests/build.test.mjs)另写入测试文章，验证预约边界、草稿、封面冲突、SEO 和正文渲染。用 51 篇文章逐页核对列表，并检查全站、博客和标签 RSS 的最新 50 条。通过篡改产物确认校验器会拒绝错误输出。
-- [交互测试](../tests/site.spec.ts)以[固定中文文章](../tests/fixtures/reading-example.md)验证目录、表格、剪贴板、搜索、键盘、无脚本、短横屏和断点。真实构建按清单核对完整博客分页，并逐一打开公开的博客、栏目和培训详情，检查标题是否与源文一致。
+- [单元测试](../tests/unit/)直接使用 Node 验证发布、路由、内容、索引与 HTML 指令。[工程规范测试](../tests/unit/engineering.test.mjs)单独核对 ESLint 依赖边界和预约工作流。只查规则可运行 `node --test "tests/unit/*.test.mjs"`。
+- [集成测试](../tests/integration/)按写作、图片、分页和构建分组。执行 `node --test "tests/integration/*.test.mjs"` 可单独复查。渲染、部署和校验场景共享一次隔离构建。需要模拟时钟或网络的命令从 [tests/helpers/commands/](../tests/helpers/commands/) 在独立进程中运行。
+- [固定测试站](../tests/helpers/project.mjs)使用[固定配置](../tests/fixtures/site.ts)和[栏目样本](../tests/fixtures/pages.mjs)，在 `.reference/` 中生成独立站点。复制应用代码与公共静态资源时排除个人配置、内容集合和两种生成图片。[构建测试](../tests/integration/build.test.mjs)另写入测试文章，验证预约边界、草稿、封面冲突、SEO 和正文渲染。[分页测试](../tests/integration/pagination.test.mjs)用 51 篇文章逐页核对列表，并检查全站、博客和标签 RSS 的最新 50 条。通过篡改产物确认校验器会拒绝错误输出。
+- [交互测试](../tests/e2e/site.spec.ts)以[固定中文文章](../tests/fixtures/reading-example.md)验证目录、表格、剪贴板、搜索、键盘、无脚本、短横屏和断点。真实构建按清单核对完整博客分页，并逐一打开公开的博客、栏目和培训详情，检查标题是否与源文一致。
 - axe 自动检查固定站的首页、文章和 404。人工复核键盘顺序、焦点可见性、读屏标签和 200% 缩放，尤其留意 320px、568×320、640/641px 和 1279/1280px。目标是 WCAG 2.2 AA，自动扫描无法覆盖所有要求。
 - 固定首页与文章在本机浏览器中检查加载期布局偏移不超过 0.1，资源解码后体积小于 512 KiB（不含主文档）。真实读者体验需另看现场第 75 百分位，目标为 LCP ≤ 2.5 秒、INP ≤ 200 毫秒、CLS ≤ 0.1。无现场数据时只报告实验结果。
 

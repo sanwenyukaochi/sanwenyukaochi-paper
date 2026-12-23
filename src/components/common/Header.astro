@@ -1,7 +1,10 @@
 ---
-import { AI_FILES, NAV_ITEMS, SITE } from "../../config";
+import { AI_FILES, NAV_ITEMS, SITE } from "../../config/site";
 import Icon from "./Icon.astro";
-const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
+interface Props {
+  path?: string;
+}
+const { path = Astro.url.pathname } = Astro.props;
 ---
 
 <header class="site-header" data-header>

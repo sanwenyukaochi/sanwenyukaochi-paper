@@ -11,13 +11,13 @@
 | 浏览器 | en-US、UTC、浅色、DPR 1、禁用截图动画、隐藏光标 |
 | 视口（CSS px） | 1920×1080、1440×900、1280×800、768×1024、390×844、375×667 |
 
-[浏览器配置](../scripts/browser.mjs)在 macOS 上优先选择已安装的 Chrome。未安装时可用 `npx playwright install chromium` 准备 Chromium，也可用 `BROWSER_CHANNEL` 指定通道。主题使用系统字体，比较前先核对操作系统、浏览器和字体。
+[浏览器配置](../tests/helpers/browser.mjs)在 macOS 上优先选择已安装的 Chrome。未安装时可用 `npx playwright install chromium` 准备 Chromium，也可用 `BROWSER_CHANNEL` 指定通道。主题使用系统字体，比较前先核对操作系统、浏览器和字体。
 
 ## 第一步 · 同内容对照
 
-额外准备 Hugo Extended 0.168.0、curl 和 tar，执行 `npm run test:parity`。首次下载固定版本到 `.reference/`，之后复用缓存。[对照脚本](../scripts/compare-hugo.mjs)在临时目录中独立构建两站，结束时清理临时目录，不覆盖个人内容、`dist/` 或截图基准。
+额外准备 Hugo Extended 0.168.0、curl 和 tar，执行 `npm run test:parity`。首次下载固定版本到 `.reference/`，之后复用缓存。[对照脚本](../tests/visual/compare-hugo.mjs)在临时目录中独立构建两站，结束时清理临时目录，不覆盖个人内容、`dist/` 或截图基准。
 
-- 两站共用 14 篇博客样例、10 个栏目和 1 篇培训样例。Books、Projects、Support、Conferences 使用固定版本的内容，按各自日期去掉时分秒。联系与隐私页使用个人站文案。带图文章在两站使用相同的图片文件，个人站仍保留列表缩略图和详情大图的区分。
+- 两站共用 14 篇博客样例、10 个栏目和 1 篇培训样例。Books、Projects、Support、Conferences 使用固定版本的内容，按各自日期去掉时分秒。联系与隐私页在两站使用同一份固定样例。导航和页面地址来自 [tests/fixtures/](../tests/fixtures/)，切换个人配置不会改变对照站。带图文章在两站使用相同的图片文件，个人站仍保留列表缩略图和详情大图的区分。
 - 先比较首页、博客、栏目、培训、一个分类和两个标签的 7 份 RSS，检查标题、频道链接、订阅地址、条目标题、链接及顺序。
 - 每个视口检查 25 个状态，两个手机视口各增加展开导航，共 152 组。覆盖列表分页、带图及无图文章、目录、表格、Java 代码、带标题的警告、四种图标框和课程卡片。报告在 `test-results/parity/results.json`。例如 `home-1280-hugo.png` 是参考图，`home-1280.png` 是 Astro 图。
 
@@ -37,7 +37,7 @@ npm run test:visual
 
 ## 如何判定
 
-[截图脚本](../scripts/visual.mjs)拦截外网请求，等待字体就绪和图片解码后截取全页。高度超过 16,384 像素的页面会分段截图再拼接，避免 Chrome 重复绘制页首。按每个页面和视口分别判定，查看本轮 `results.json` 中对应的 `id`，再核对 PNG 和可用的 `-diff.png`。
+[截图脚本](../tests/visual/visual.mjs)拦截外网请求，等待字体就绪和图片解码后截取全页。高度超过 16,384 像素的页面会分段截图再拼接，避免 Chrome 重复绘制页首。按每个页面和视口分别判定，查看本轮 `results.json` 中对应的 `id`，再核对 PNG 和可用的 `-diff.png`。
 
 | 检查 | 通过条件 |
 |---|---|

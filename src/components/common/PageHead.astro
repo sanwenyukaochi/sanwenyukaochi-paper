@@ -1,7 +1,7 @@
 ---
-import { AI_FILES, SITE, SOCIAL_LINKS } from "../../config";
+import { AI_FILES, SITE, SOCIAL_LINKS } from "../../config/site";
 import Integrations from "./Integrations.astro";
-import { productionSite } from "../../lib/site-mode";
+import { productionSite } from "../../adapters/site-mode";
 interface Props {
   title?: string;
   description?: string;

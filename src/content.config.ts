@@ -1,6 +1,6 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
-import { schemas } from "./lib/schema";
+import { schemas } from "./lib/content/schema.ts";
 
 // Keep the source directory even if frontmatter supplies a public slug.
 function markdownFiles(base: string, pattern = "**/*.md") {

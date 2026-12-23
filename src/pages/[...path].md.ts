@@ -1,7 +1,8 @@
 import type { APIContext } from "astro";
-import { loadContent, type Entry } from "../lib/content";
-import { entryPath, routeParam } from "../lib/paths";
-import { markdown, plain } from "../lib/feeds";
+import { loadContent, type Entry } from "../adapters/content.ts";
+import { entryPath, routeParam } from "../lib/routing/paths.ts";
+import { markdown } from "../lib/output/markdown.ts";
+import { plain } from "../adapters/response.ts";
 export async function getStaticPaths() {
   const { published } = await loadContent();
   return published.map((entry) => ({

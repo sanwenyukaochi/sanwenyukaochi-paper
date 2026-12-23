@@ -30,7 +30,7 @@ jobs:
         if: *scheduled
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-        run: node scripts/check-due.ts
+        run: node scripts/deployment/check-due.ts
       - name: Trigger Netlify
         if: github.event_name == 'workflow_dispatch' || steps.check.outputs.due == 'true'
         env:

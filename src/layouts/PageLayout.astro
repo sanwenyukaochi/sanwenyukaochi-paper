@@ -1,8 +1,8 @@
 ---
 import { render } from "astro:content";
-import { type Entry, type Post, language } from "../lib/content";
-import { summary } from "../lib/summary";
-import { SITE } from "../config";
+import { type Entry, type Post } from "../adapters/content";
+import { language, summary } from "../lib/content/summary";
+import { SITE } from "../config/site";
 import BaseLayout from "./BaseLayout.astro";
 import ResourceGrid from "../components/content/ResourceGrid.astro";
 import EmptyState from "../components/content/EmptyState.astro";

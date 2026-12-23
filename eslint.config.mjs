@@ -9,9 +9,17 @@ export default [
   ...ts.configs.recommended,
   ...astro.configs.recommended,
   {
-    files: ["src/lib/**/*.ts"],
-    ignores: ["src/lib/content.ts", "src/lib/feeds.ts", "src/lib/site-mode.ts"],
+    files: ["src/lib/**/*.ts", "src/config/**/*.ts"],
     rules: {
+      "no-restricted-globals": ["error", "process"],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ImportExpression", message: "Use static imports in domain modules." },
+        {
+          selector: "MetaProperty[meta.name='import']",
+          message: "Pass environment values into domain functions.",
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
@@ -23,6 +31,7 @@ export default [
             "astro/**",
             "@astrojs/**",
             "**/scripts/**",
+            "**/adapters/**",
             "**/components/**",
             "**/layouts/**",
             "**/pages/**",
@@ -33,7 +42,7 @@ export default [
   },
   { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
   {
-    files: ["src/components/**/*.ts", "tests/**/*.spec.ts", "scripts/visual.mjs"],
+    files: ["src/components/**/*.ts", "tests/**/*.spec.ts", "tests/visual/visual.mjs"],
     languageOptions: { globals: globals.browser },
   },
 ];

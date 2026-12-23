@@ -2,8 +2,9 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SocialLinks from "../components/common/SocialLinks.astro";
 import Listing from "../components/blog/Listing.astro";
-import { SITE } from "../config";
-import { contentIndex, loadContent } from "../lib/content";
+import { SITE } from "../config/site";
+import { contentIndex } from "../lib/content/listings";
+import { loadContent } from "../adapters/content";
 const { published } = await loadContent();
 const index = contentIndex(published);
 const items = index.posts.slice(0, SITE.postsPerPage);

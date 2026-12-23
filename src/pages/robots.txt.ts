@@ -1,6 +1,6 @@
-import { productionSite } from "../lib/site-mode";
+import { productionSite } from "../adapters/site-mode.ts";
 import type { APIContext } from "astro";
-import { plain } from "../lib/feeds";
+import { plain } from "../adapters/response.ts";
 
 export function GET({ site }: APIContext) {
   if (!productionSite) return plain("User-agent: *\nDisallow: /\n");

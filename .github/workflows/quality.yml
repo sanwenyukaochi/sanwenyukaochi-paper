@@ -33,7 +33,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if ! git diff --quiet "$BASE" HEAD -- src/components src/layouts src/styles src/pages scripts/callouts.mjs scripts/compare-hugo.mjs astro.config.mjs; then
+          if ! git diff --quiet "$BASE" HEAD -- src/components src/layouts src/styles src/pages src/adapters src/config src/lib scripts/build scripts/images tests/visual tests/helpers tests/fixtures astro.config.mjs; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - run: npx playwright install --with-deps chromium

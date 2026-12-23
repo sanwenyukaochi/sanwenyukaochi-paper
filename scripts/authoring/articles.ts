@@ -1,0 +1,44 @@
+import { globSync, readFileSync } from "node:fs";
+import { parse, stringify } from "yaml";
+import { schemas, type SourceEntry } from "../../src/lib/content/schema.ts";
+import { byPublication } from "../../src/lib/content/listings.ts";
+
+export function readMarkdown(file: string) {
+  const source = readFileSync(file, "utf8");
+  const fields = source.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!fields) throw Error("Missing frontmatter in " + file);
+  const body = source.slice(fields[0].length).replace(/^\r?\n/, "");
+  const data: unknown = parse(fields[1]);
+  return { data, body };
+}
+
+export function serializeMarkdown(data: unknown, body = "") {
+  return "---\n" + stringify(data) + "---\n\n" + body;
+}
+
+// Scope the glob at its source, so a private draft is never opened by a production command.
+export function readEntries() {
+  const entries: SourceEntry[] = [];
+  for (const collection of ["blog", "pages", "trainings"] as const) {
+    const base = "src/content/" + collection;
+    const pattern = collection === "blog" ? "release/**/*.md" : "**/*.md";
+    for (const path of globSync(pattern, { cwd: base })) {
+      const file = base + "/" + path;
+      const id = path.slice(0, -3).replaceAll("\\", "/");
+      try {
+        const { data, body } = readMarkdown(file);
+        // Keep each discriminator paired with the schema that parsed the data.
+        const entry = {
+          id,
+          collection,
+          body,
+          data: schemas[collection].parse(data),
+        } as SourceEntry;
+        entries.push(entry);
+      } catch (cause) {
+        throw Error("Invalid article " + file, { cause });
+      }
+    }
+  }
+  return entries.sort(byPublication);
+}

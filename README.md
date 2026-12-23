@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-打开[本地首页](http://localhost:4321/)，端口以终端输出为准。开发模式可访问未发布的详情和图片，只在本机使用。站名、头像、社交链接与导航在 [src/config.ts](src/config.ts)。
+打开[本地首页](http://localhost:4321/)，端口以终端输出为准。开发模式可访问未发布的详情和图片，只在本机使用。站名、头像、社交链接与导航在 [src/config/site.ts](src/config/site.ts)。
 
 ## 写第一篇文章
 
@@ -43,6 +43,10 @@ npm run verify
 | 清理未被服务占用的产物 | `npm run clean` |
 
 开发服务运行时，可以在另一个终端验证和构建。单独的 `clean` 会保留开发中的 `.astro/`，检测到预览进程时还会保留 `dist/`。
+
+## 代码入口
+
+站点配置在 [src/config/site.ts](src/config/site.ts)，原文在 [src/content/](src/content/)。修改发布条件、内容模型、路径或文本输出时先看 [src/lib/](src/lib/)。Astro 接口集中在 [src/adapters/](src/adapters/)，构建与校验入口见[架构说明](docs/architecture.md#代码分工)。[测试手册](docs/testing.md)说明如何单独验证规则、隔离构建和真实页面。
 
 ## 维护手册
 
