@@ -19,7 +19,8 @@ function running(command) {
 if (running("preview")) {
   console.log("Keeping dist/ and .astro/ while Astro preview is running.");
 } else {
+  const dev = running("dev");
   rmSync(new URL("dist", root), { recursive: true, force: true });
-  if (running("dev")) console.log("Keeping .astro/ while Astro dev is running.");
+  if (dev) console.log("Keeping .astro/ while Astro dev is running.");
   else rmSync(new URL(".astro", root), { recursive: true, force: true });
 }

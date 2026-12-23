@@ -2,13 +2,13 @@ import { mkdir, readdir, stat, copyFile, unlink } from "node:fs/promises";
 import { dirname, extname, join, sep } from "node:path";
 import sharp from "sharp";
 
-const preview = process.argv.includes("--drafts");
+const includeDrafts = process.argv.includes("--drafts");
 const directories = ["images", "preview-images"];
 const outputs = new Set();
 const jobs = [];
 for (const file of await readdir("raw-images", { recursive: true })) {
   const draft = file.split(sep).some((part) => part.toLowerCase() === "draft");
-  if (draft && !preview) continue;
+  if (draft && !includeDrafts) continue;
   if (!/\.(jpe?g|png|webp|gif|svg)$/i.test(file)) continue;
   const source = join("raw-images", file);
   const preserve = /\.(svg|gif)$/i.test(file);
@@ -35,19 +35,15 @@ for (const file of await readdir("raw-images", { recursive: true })) {
 }
 async function cleanStaleImages(dir) {
   await mkdir(dir, { recursive: true });
-  for (const name of await readdir(dir, { recursive: true })) {
-    const path = join(dir, name);
-    if (
-      /\.(webp|gif|svg)$/i.test(name) &&
-      !outputs.has(path.toLowerCase()) &&
-      (await stat(path)).isFile()
-    )
-      await unlink(path);
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(webp|gif|svg)$/i.test(entry.name)) continue;
+    const target = join(entry.parentPath, entry.name);
+    if (!outputs.has(target.toLowerCase())) await unlink(target);
   }
 }
 for (const size of directories) {
   await cleanStaleImages(join("public", size));
-  if (preview) await cleanStaleImages(join(".astro", size));
+  if (includeDrafts) await cleanStaleImages(join(".astro", size));
 }
 for (let i = 0; i < jobs.length; i += 4)
   await Promise.all(jobs.slice(i, i + 4).map((job) => job()));

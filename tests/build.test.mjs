@@ -35,41 +35,39 @@ test("Markdown round trips preserve horizontal rules in the body", (t) => {
   assert.deepEqual(readMarkdown(file), { data, body });
 });
 
-test("clean preserves directories in use by Astro dev and preview", (t) => {
-  const { path, write, run } = createProject(t);
+test("clean checks Astro locks before removing unused directories", (t) => {
+  const { path, write, run } = createProject(t, ["scripts/clean.mjs"]);
+  const clean = () => run("scripts/clean.mjs");
   const lock = JSON.stringify({ pid: process.pid });
+  write("dist/index.html", "preview");
+  write(".astro/dev.json", "{}");
+  assert.throws(clean, /Invalid Astro dev lock/);
+  assert.ok(existsSync(path("dist/index.html")));
+
   write(".astro/dev.json", lock);
   write(".astro/preview.json", lock);
-  write("dist/index.html", "preview");
-  run("scripts/clean.mjs");
+  clean();
   assert.ok(existsSync(path("dist/index.html")));
   assert.ok(existsSync(path(".astro/preview.json")));
 
   rmSync(path(".astro/preview.json"));
-  run("scripts/clean.mjs");
+  clean();
   assert.ok(!existsSync(path("dist")));
   assert.ok(existsSync(path(".astro/dev.json")));
 
   rmSync(path(".astro/dev.json"));
-  run("scripts/clean.mjs");
+  clean();
   assert.ok(!existsSync(path(".astro")));
 });
 
-function createProject(t) {
+function createProject(t, sources) {
   const dir = workspace(t);
   const path = (name) => resolve(dir, name);
   const write = (name, content) => {
     mkdirSync(dirname(path(name)), { recursive: true });
     writeFileSync(path(name), content);
   };
-  for (const source of [
-    "src",
-    "scripts",
-    "package.json",
-    "tsconfig.json",
-    "astro.config.mjs",
-    "public",
-  ]) {
+  for (const source of sources) {
     cpSync(source, path(source), {
       recursive: true,
       filter: (name) =>
@@ -144,7 +142,14 @@ function writePosts(write) {
 }
 
 test("isolated production build", async (t) => {
-  const { path, write, run } = createProject(t);
+  const { path, write, run } = createProject(t, [
+    "src",
+    "scripts",
+    "package.json",
+    "tsconfig.json",
+    "astro.config.mjs",
+    "public",
+  ]);
   const draftPath = run("scripts/new-post.mjs", "私有草稿").trim();
   assert.match(draftPath, /^src\/content\/blog\/draft\/\d{4}-\d{2}-\d{2}-私有草稿\.md$/);
   writePosts(write);
@@ -152,15 +157,13 @@ test("isolated production build", async (t) => {
     .png()
     .toBuffer();
   write("raw-images/blog/draft/private.png", image);
-  write("public/images/blog/draft/old.webp", image);
   write("raw-images/published.png", image);
+  const draftImages = ["images/blog/draft/private.webp", "preview-images/blog/draft/private.webp"];
+  for (const file of draftImages) write(`public/${file}`, image);
   run("scripts/optimize-images.mjs", "--drafts");
-  assert.ok(!existsSync(path("public/images/blog/draft/old.webp")));
+  for (const file of draftImages) assert.ok(!existsSync(path(`public/${file}`)), file);
   run("scripts/optimize-images.mjs");
-  for (const size of ["images", "preview-images"]) {
-    assert.ok(existsSync(path(`.astro/${size}/blog/draft/private.webp`)));
-    assert.ok(!existsSync(path(`public/${size}/blog/draft/private.webp`)));
-  }
+  for (const file of draftImages) assert.ok(existsSync(path(`.astro/${file}`)), file);
   const meta = await sharp(path("public/preview-images/published.webp")).metadata();
   assert.deepEqual([meta.width, meta.height], [600, 340]);
   run(resolve("node_modules/astro/bin/astro.mjs"), "build");
