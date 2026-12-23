@@ -1,10 +1,10 @@
 // Adapted from SivaLabs main.js (Apache-2.0).
 (() => {
-  const modal = document.querySelector("[data-search-modal]");
-  const openButton = document.querySelector("[data-search-open]");
+  const modal = document.querySelector<HTMLElement>("[data-search-modal]");
+  const openButton = document.querySelector<HTMLButtonElement>("[data-search-open]");
   const closeButtons = document.querySelectorAll("[data-search-close]");
-  const form = document.querySelector("[data-search-form]");
-  const input = document.querySelector("[data-search-input]");
+  const form = document.querySelector<HTMLFormElement>("[data-search-form]");
+  const input = document.querySelector<HTMLInputElement>("[data-search-input]");
   const focusableSelector = [
     "a[href]",
     "button:not([disabled])",
@@ -13,12 +13,13 @@
     "textarea:not([disabled])",
     "[tabindex]:not([tabindex='-1'])",
   ].join(",");
-  let previousFocus = null;
+  let previousFocus: Element | null = null;
 
   if (!modal || !openButton || !form || !input) {
     return;
   }
 
+  openButton.hidden = false;
   const openModal = () => {
     previousFocus = document.activeElement;
     modal.hidden = false;
@@ -52,7 +53,7 @@
     }
 
     if (event.key === "Tab") {
-      const focusable = Array.from(modal.querySelectorAll(focusableSelector));
+      const focusable = Array.from(modal.querySelectorAll<HTMLElement>(focusableSelector));
       if (!focusable.length) {
         return;
       }

@@ -4,10 +4,10 @@ import Icon from "./Icon.astro";
 const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
 ---
 
-<header class="site-header">
+<header class="site-header" data-header>
   <div class="site-header__inner">
     <a class="site-brand" href="/" title={SITE.title}>
-      <img src={SITE.authorImage} alt="" />
+      <img src={SITE.authorImage} width="32" height="32" alt="" />
       <span>{SITE.title}</span>
     </a>
     <button
@@ -42,13 +42,14 @@ const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
           type="button"
           aria-label="AI Agents"
           title="AI Agents"
-          aria-haspopup="true"
+          aria-haspopup="menu"
+          aria-controls="agent-links"
           aria-expanded="false"
           data-agents-toggle
         >
           <Icon name="agent" />
         </button>
-        <div class="site-agents__menu" role="menu" hidden>
+        <div class="site-agents__menu" id="agent-links" data-agent-links role="menu" hidden>
           {AI_FILES.map((file) => (
             <a role="menuitem" href={"/" + file} target="_blank" rel="noopener">
               {file}
@@ -78,6 +79,7 @@ const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
         class="site-search-button"
         type="button"
         data-search-open
+        hidden
         aria-label="Search"
         aria-expanded="false"
         aria-controls="site-search-modal"
@@ -87,4 +89,4 @@ const path = Astro.url.pathname.replace(/\/page\/\d+\/$/, "/");
     </div>
   </div>
 </header>
-<script src="./navigation.js"></script>
+<script src="./navigation.ts"></script>

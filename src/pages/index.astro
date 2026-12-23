@@ -19,7 +19,7 @@ const items = index.posts.slice(0, SITE.postsPerPage);
       </div>
     </div>
     <div class="home-intro__media">
-      <img src={SITE.authorImage} alt={SITE.author} />
+      <img src={SITE.authorImage} width="512" height="512" fetchpriority="high" alt={SITE.author} />
     </div>
   </section>
   {items.length > 0 && (

@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { XMLParser } from "fast-xml-parser";
 import { dirname, join, resolve } from "node:path";
 import { previewPath } from "../src/lib/paths.ts";
-import { readMarkdown, serializeMarkdown } from "./articles.mjs";
+import { readMarkdown, serializeMarkdown } from "./articles.ts";
 import { compare } from "./visual.mjs";
 
 const revision = "bc18e0382c44fb286b26891a11746c353ed43f32";
@@ -78,6 +78,9 @@ function prepareSites() {
   for (const file of [
     "astro.config.mjs",
     "scripts/callouts.mjs",
+    "scripts/local-preview.ts",
+    "scripts/optimize-images.ts",
+    "scripts/articles.ts",
     "tsconfig.json",
     "package.json",
   ]) {

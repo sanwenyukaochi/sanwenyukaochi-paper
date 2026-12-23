@@ -2,7 +2,7 @@
 
 ## 从草稿到公开文章
 
-1. 按 [README](../README.md#写第一篇文章) 新建草稿，或直接在 `src/content/blog/draft/` 写 Markdown。脚本用 UTC 日期和标题生成文件名，遇到同名文件会停止。
+1. 按 [README](../README.md#写第一篇文章) 新建草稿，或直接在 `src/content/blog/draft/` 写 Markdown。脚本用 UTC 日期和标题生成文件名，自动填写小写的 `slug`。保留中文，分隔符转为连字符。遇到同名文件会停止。
 2. 在 `npm run dev` 中打开 `/blog/<slug>/`。仅详情页允许预览未发布条目，首页、列表、相关推荐、RSS 和 Markdown 输出只取公开内容。
 3. 发布前填好 `description`，固定 `slug`，按[图片管理](#图片管理)移动原图并修改引用。将文章移到 `src/content/blog/release/`，删除 `draft` 字段或设置为 `false`。
 4. 执行[提交前检查](../README.md#提交前检查)，用 `npm run preview` 查看构建结果。通过 `git status --short` 确认文章和原图都将提交。
@@ -44,16 +44,17 @@ categories: [Tutorials]
 
 | 阶段 | 原图 | 文章中的 `image` 或正文路径 |
 |---|---|---|
-| 本地草稿 | `raw-images/blog/draft/demo.png` | `/images/blog/draft/demo.webp` |
-| 公开文章 | `raw-images/blog/release/demo.png` | `/images/blog/release/demo.webp` |
+| 本地草稿 | `raw-images/blog/draft/demo/cover.png` | `/images/blog/draft/demo/cover.webp` |
+| 已发布或预约，`slug: demo` | `raw-images/blog/release/demo/cover.png` | `/images/blog/release/demo/cover.webp` |
+| 全站共享 | `raw-images/common/logo.png` | `/images/common/logo.webp` |
 
-封面写作 `image: /images/blog/release/demo.webp`。列表会自动使用 `/preview-images/blog/release/demo.webp`，详情与社交卡片使用完整图。正文使用 `![图片说明](/images/blog/release/demo.webp)`。
+封面使用 `image: /images/blog/release/demo/cover.webp`，列表自动切换到 `/preview-images/`，正文用 `![图片说明](/images/blog/release/demo/cover.webp)`。
 
-- `npm run dev` 启动时生成草稿图和公开图。草稿图缓存在 `.astro/`，文章中仍使用表格中的路径。新增、移动或删除草稿原图后，执行 `npm run images:optimize -- --drafts` 更新缓存。
-- `npm run images:optimize` 和 `npm run build` 只处理公开图，保留正在预览的草稿图。草稿图不会进入 `dist/`，仅能在开发服务中预览。
-- JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。脚本按修改时间跳过已有结果，输出路径忽略大小写后不能重名。
+- 将专属原图直接放在对应 `<slug>/` 下。多级 slug 使用相同层级的目录。兼容 `release/demo.png` 或与源文件同名的旧封面，例如 `release/2026-01-01-demo.png`。仅在文章已公开时生成这些文件。没有对应文章的专属图不会进入构建。新的共用图片放 `common/`，博客目录外的通用素材默认公开。
+- `npm run dev` 启动时生成本机预览，监听原图的新增、替换、移动和删除。草稿和预约图可直接预览。`npm run images:optimize` 只更新公开图，无需手动刷新草稿缓存。
+- JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。输出路径忽略大小写后不能重名。
 
-**预约时间只控制文章。** 公开目录下的图片即使没有文章引用，也会随构建发布。需保密的素材请留在草稿目录，准备公开后再移动并提交。
+预约控制静态站的公开时间。公开仓库可直接查看已提交的源文件和原图。保密内容留在本机草稿目录，并另行备份。
 
 ## Markdown 扩展
 

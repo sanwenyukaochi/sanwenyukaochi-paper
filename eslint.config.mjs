@@ -7,6 +7,15 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   ...astro.configs.recommended,
+  {
+    files: ["src/lib/{paths,publication,schema,listings,environment}.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["node:*", "astro:*", "**/scripts/*", "**/components/*", "**/pages/*"] },
+      ],
+    },
+  },
   { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
   {
     files: ["src/**/*.js", "tests/**/*.ts", "scripts/visual.mjs"],

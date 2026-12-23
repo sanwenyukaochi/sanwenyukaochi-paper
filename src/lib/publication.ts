@@ -1,8 +1,13 @@
 // ISO dates without an explicit offset always refer to UTC, including local previews.
 export function utcDate(value: string | Date) {
-  if (value instanceof Date) return new Date(value);
+  if (value instanceof Date) {
+    if (!Number.isFinite(value.valueOf())) throw Error("Invalid date");
+    return new Date(value);
+  }
   if (
-    !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(value)
+    !/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(
+      value,
+    )
   )
     throw Error("Expected an ISO 8601 date: " + value);
   const day = value.slice(0, 10);
@@ -16,7 +21,7 @@ export function utcDate(value: string | Date) {
 
 export function isPublished(
   entry: { id: string; collection: string; data: { date?: Date; draft?: boolean } },
-  now = new Date(),
+  now: Date,
 ) {
   const { id, collection, data } = entry;
   if (collection === "blog" && !id.startsWith("release/")) return false;

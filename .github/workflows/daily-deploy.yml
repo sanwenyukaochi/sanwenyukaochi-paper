@@ -12,13 +12,14 @@ concurrency: publish-due-articles
 
 jobs:
   publish:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: &scheduled github.event_name == 'schedule'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: *scheduled
         with:
           node-version-file: .node-version
@@ -29,9 +30,9 @@ jobs:
         if: *scheduled
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-        run: node scripts/check-due.mjs
+        run: node scripts/check-due.ts
       - name: Trigger Netlify
         if: github.event_name == 'workflow_dispatch' || steps.check.outputs.due == 'true'
         env:
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
-        run: curl --fail --show-error --silent -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+        run: curl --fail --show-error --silent --max-time 30 --output /dev/null -X POST -d '{}' "$NETLIFY_BUILD_HOOK"

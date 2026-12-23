@@ -18,7 +18,7 @@ type Page =
   | { kind: "redirect"; target: string }
   | { kind: "entry"; entry: Entry }
   | { kind: "taxonomy"; field: Taxonomy }
-  | { kind: "listing"; list: ReturnType<typeof listings>[number] };
+  | { kind: "listing"; list: ReturnType<typeof listings<Entry>>[number] };
 type Props = Page & { index: ContentIndex };
 
 export async function getStaticPaths() {

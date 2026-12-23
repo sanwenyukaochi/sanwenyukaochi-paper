@@ -1,0 +1,42 @@
+import { hash } from "node:crypto";
+import { contentIndex, sections } from "../src/lib/listings.ts";
+import { assertUnique, entryPath, markdownPath, pagePath, redirects } from "../src/lib/paths.ts";
+import { SITE } from "../src/config.ts";
+import type { SourceEntry } from "../src/lib/schema.ts";
+
+// Only public identities, never bodies or unpublished data. The verifier reads the built files.
+export function publicationPlan(entries: SourceEntry[], origin: string, cutoff: Date) {
+  const details = entries.map((entry) => {
+    const path = entryPath(entry);
+    return {
+      path,
+      collection: entry.collection,
+      markdown: markdownPath(path),
+      canonical: new URL(entry.data.canonical ?? path, origin).href,
+      title: entry.data.title,
+      bodyHash: bodyHash(entry.body ?? ""),
+    };
+  });
+  const pages = ["/", "/categories/", "/tags/", ...details.map((item) => item.path)];
+  const aliases: Record<string, string> = { ...redirects };
+  const feeds: Record<string, string[]> = { "/": entries.slice(0, 50).map(entryPath) };
+  for (const { url, items } of sections(contentIndex(entries))) {
+    const count = Math.max(1, Math.ceil(items.length / SITE.postsPerPage));
+    for (let i = 1; i <= count; i++) pages.push(pagePath(url, i));
+    aliases[url + "page/1/"] = url;
+    feeds[url] = items.slice(0, 50).map(entryPath);
+  }
+  assertUnique(["/404/", ...pages, ...Object.keys(aliases)]);
+  for (const [from, to] of Object.entries(aliases))
+    if (!pages.includes(to)) throw Error("Invalid redirect target: " + from + " → " + to);
+  return { cutoff: cutoff.toISOString(), origin, details, pages, aliases, feeds };
+}
+
+export function bodyHash(body: string) {
+  return hash("sha256", body.replaceAll("\r\n", "\n").trim());
+}
+
+export type PublicationPlan = ReturnType<typeof publicationPlan> & {
+  production: boolean;
+  images: string[];
+};

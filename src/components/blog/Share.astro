@@ -12,7 +12,7 @@ const links = [
 ];
 ---
 
-<div class="share-links" aria-label="Share this article">
+<div class="share-links" role="group" aria-label="Share this article">
   <span class="share-links__label">Share:</span>
   {links.map(([name, href]) => (
     <a href={href} target="_blank" rel="noopener noreferrer">

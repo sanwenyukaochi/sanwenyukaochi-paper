@@ -7,7 +7,7 @@ interface Props {
 ---
 
 {SOCIAL_LINKS.length > 0 && (
-  <div class={Astro.props.class ?? "social-links"} aria-label="Social links">
+  <div class={Astro.props.class ?? "social-links"} role="group" aria-label="Social links">
     {SOCIAL_LINKS.map(({ label, href }) => (
       <a href={href} target="_blank" rel="me noopener noreferrer">
         <Icon name={label} />

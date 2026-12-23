@@ -1,34 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, resolve } from "node:path";
+import { createProject, workspace } from "./project.mjs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { XMLParser } from "fast-xml-parser";
 import sharp from "sharp";
-import { readMarkdown, serializeMarkdown } from "../scripts/articles.mjs";
+import { readMarkdown, serializeMarkdown } from "../scripts/articles.ts";
 import { SITE } from "../src/config.ts";
-import { redirects } from "../src/lib/paths.ts";
+import { checkLive } from "../scripts/check-live.ts";
+import { redirects, outputPath } from "../src/lib/paths.ts";
 
 const privateMarker = "private-sentinel";
 
-function workspace(t) {
-  mkdirSync(".reference", { recursive: true });
-  const dir = mkdtempSync(resolve(".reference/build-test-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return dir;
-}
-
 test("Markdown round trips preserve horizontal rules in the body", (t) => {
-  const file = resolve(workspace(t), "post.md");
+  const file = resolve(workspace(t).dir, "post.md");
   const data = { title: "Example: 甲", date: "2026-01-01" };
   const body = "Before\n\n---\n\nAfter\n";
   writeFileSync(file, serializeMarkdown(data, body));
@@ -60,45 +45,17 @@ test("clean checks Astro locks before removing unused directories", (t) => {
   assert.ok(!existsSync(path(".astro")));
 });
 
-function createProject(t, sources) {
-  const dir = workspace(t);
-  const path = (name) => resolve(dir, name);
-  const write = (name, content) => {
-    mkdirSync(dirname(path(name)), { recursive: true });
-    writeFileSync(path(name), content);
-  };
-  for (const source of sources) {
-    cpSync(source, path(source), {
-      recursive: true,
-      filter: (name) =>
-        !name.includes("/draft") &&
-        !name.startsWith("src/content/blog/") &&
-        !name.startsWith("public/images") &&
-        !name.startsWith("public/preview-images"),
-    });
-  }
-  const run = (file, ...args) =>
-    execFileSync(process.execPath, [file, ...args], {
-      cwd: dir,
-      stdio: "pipe",
-      env: {
-        ...process.env,
-        CONTEXT: "production",
-        SITE_URL: "https://site.test",
-        PUBLIC_GA_MEASUREMENT_ID: "G-DEMO",
-        PUBLIC_DISQUS_SHORTNAME: "example-test",
-      },
-      encoding: "utf8",
-    });
-  return { path, write, run };
-}
-
 function writePosts(write) {
   const post = (name, data, body) =>
     write("src/content/blog/" + name + ".md", serializeMarkdown(data, body));
   const draft = readMarkdown("tests/fixtures/example-draft.md");
   assert.equal(draft.data.draft, true);
-  const hidden = { ...draft.data, title: privateMarker, tags: [privateMarker] };
+  const hidden = {
+    ...draft.data,
+    canonical: "https://example.org/original/",
+    title: privateMarker,
+    tags: [privateMarker],
+  };
   const body = privateMarker + "\n\n" + draft.body;
   post("draft/forgot", { ...hidden, draft: false }, body);
   post("release/flagged", hidden, body);
@@ -142,15 +99,8 @@ function writePosts(write) {
 }
 
 test("isolated production build", async (t) => {
-  const { path, write, run } = createProject(t, [
-    "src",
-    "scripts",
-    "package.json",
-    "tsconfig.json",
-    "astro.config.mjs",
-    "public",
-  ]);
-  const draftPath = run("scripts/new-post.mjs", "私有草稿").trim();
+  const { path, write, run } = createProject(t);
+  const draftPath = run("scripts/new-post.ts", "私有草稿").trim();
   assert.match(draftPath, /^src\/content\/blog\/draft\/\d{4}-\d{2}-\d{2}-私有草稿\.md$/);
   writePosts(write);
   const image = await sharp({ create: { width: 100, height: 80, channels: 3, background: "red" } })
@@ -160,13 +110,42 @@ test("isolated production build", async (t) => {
   write("raw-images/published.png", image);
   const draftImages = ["images/blog/draft/private.webp", "preview-images/blog/draft/private.webp"];
   for (const file of draftImages) write(`public/${file}`, image);
-  run("scripts/optimize-images.mjs", "--drafts");
+  write("src/content/blog/draft/broken.md", "---\ntitle: [\n---");
+  write("raw-images/blog/release/future/cover.png", image);
+  write("raw-images/blog/release/future.png", image);
+  write("raw-images/blog/release/orphan.png", image);
+  write("raw-images/blog/release/中文测试/公开.png", image);
+  write("raw-images/blog/release/中文测试.png", image);
+  write("public/images/PUBLISHED.webp", image);
+  write("public/images/blog/release/future/cover.webp", image);
+  run(
+    "--input-type=module",
+    "-e",
+    'import {optimizeImages} from "./scripts/optimize-images.ts"; await optimizeImages("dev");',
+  );
+  run("scripts/optimize-images.ts");
   for (const file of draftImages) assert.ok(!existsSync(path(`public/${file}`)), file);
-  run("scripts/optimize-images.mjs");
   for (const file of draftImages) assert.ok(existsSync(path(`.astro/${file}`)), file);
   const meta = await sharp(path("public/preview-images/published.webp")).metadata();
   assert.deepEqual([meta.width, meta.height], [600, 340]);
-  run(resolve("node_modules/astro/bin/astro.mjs"), "build");
+  // Simulate a build starting before the clock crosses the next scheduled entry.
+  write(
+    "src/content/pages/crossing.md",
+    serializeMarkdown({ title: privateMarker, date: "2026-03-01T00:00:00.001Z" }),
+  );
+  run(
+    "--input-type=module",
+    "-e",
+    'import {buildSite} from "./scripts/build.ts";await buildSite(new Date("2026-03-01T00:00:00Z"));',
+  );
+  assert.equal(existsSync(path("dist/crossing/index.html")), false);
+  assert.ok(readdirSync(path("dist/images")).includes("published.webp"));
+  assert.ok(existsSync(path("dist/images/blog/release/中文测试.webp")));
+  for (const folder of ["images", "preview-images"]) {
+    assert.ok(existsSync(path("dist/" + folder + "/blog/release/中文测试/公开.webp")));
+    assert.ok(!existsSync(path("dist/" + folder + "/blog/release/orphan.webp")));
+    assert.ok(existsSync(path(".astro/" + folder + "/blog/release/future/cover.webp")));
+  }
   const read = (file) => readFileSync(path("dist/" + file), "utf8");
 
   await t.test("drafts, preview assets and scheduled posts stay private", () => {
@@ -176,7 +155,7 @@ test("isolated production build", async (t) => {
       const content = read(file);
       assert.ok(!content.includes(privateMarker) && !content.includes("私有草稿"), file);
     }
-    run("scripts/check-dist.mjs");
+    run("scripts/check-dist.ts");
   });
 
   const page = read("blog/中文测试/index.html");
@@ -290,13 +269,105 @@ test("isolated production build", async (t) => {
     }
   });
 
+  await t.test("rechecking a snapshot ignores a later publication clock", () => {
+    run(
+      "--input-type=module",
+      "-e",
+      'import {mock} from "node:test";mock.timers.enable({apis:["Date"],now:Date.parse("3000-01-01")});await import("./scripts/check-dist.ts");',
+    );
+  });
+  await t.test("scheduled checks report missing posts, pages and trainings without network", () => {
+    const script =
+      'import {checkDue} from "./scripts/check-due.ts";import {readFileSync} from "node:fs";await checkDue({SITE_URL:"https://site.test",GITHUB_OUTPUT:"output"}, async ()=>new Response(readFileSync("index.txt","utf8")),new Date("2026-03-01"));';
+    const index = read("llms.txt");
+    for (const url of ["", "/blog/中文测试.md", "/about.md", "/trainings/java.md"]) {
+      write(
+        "index.txt",
+        url
+          ? index
+              .split("\n")
+              .filter((line) => !decodeURI(line).includes(url))
+              .join("\n")
+          : index,
+      );
+      write("output", "");
+      run("--input-type=module", "-e", script);
+      assert.equal(readFileSync(path("output"), "utf8"), "due=" + Boolean(url) + "\n");
+    }
+    write("index.txt", "<html>oops</html>");
+    write("output", "");
+    assert.throws(() => run("--input-type=module", "-e", script), /Unexpected llms/);
+    assert.equal(readFileSync(path("output"), "utf8"), "");
+  });
+
+  await t.test("read-only live checks validate deployed routes and reject a soft 404", async () => {
+    const request = async (url) => {
+      const name = new URL(url).pathname;
+      if (name === "/__health_missing_page__/") return new Response(null, { status: 404 });
+      return new Response(read(name === "/sitemap.xml" ? "sitemap-index.xml" : outputPath(name)));
+    };
+    const site = "https://site.test";
+    assert.ok((await checkLive(site, request)) > 0);
+    await assert.rejects(
+      checkLive(site, (url) =>
+        url.includes("__health_missing") ? new Response("") : request(url),
+      ),
+      /instead of 404/,
+    );
+  });
+
+  await t.test("output verification catches stale, missing, reordered and misdirected data", () => {
+    const check = () => run("scripts/check-dist.ts");
+    for (const [file, mutate, pattern] of [
+      ["blog/rss.xml", (s) => s.replace(/<item>[\s\S]*?<\/item>/, ""), /blog\/rss.xml mismatch/],
+      [
+        "rss.xml",
+        (s) => s.replace(/(<item>[\s\S]*?<\/item>)(<item>[\s\S]*?<\/item>)/, "$2$1"),
+        /rss.xml mismatch/,
+      ],
+      ["robots.txt", (s) => s.replace("Allow:", "Disallow:"), /robots.txt/],
+      ["blog/中文测试.md", (s) => s.replace("Try", "Truncated"), /Markdown body/],
+      ["llms-full.txt", (s) => s + "leak", /llms-full/],
+      [
+        "index.html",
+        (s) => s.replace('data-host="site.test"', 'data-host="wrong.test"'),
+        /Invalid search host/,
+      ],
+      [
+        "about-me/index.html",
+        (s) => s.replace("url=/about/", "url=/about-me/"),
+        /Unexpected redirect/,
+      ],
+      ["sitemap-0.xml", (s) => s.replace(/<url>[\s\S]*?<\/url>/, ""), /Sitemap mismatch/],
+    ]) {
+      const original = read(file);
+      write("dist/" + file, mutate(original));
+      try {
+        assert.throws(check, pattern, file);
+      } finally {
+        write("dist/" + file, original);
+      }
+    }
+    for (const file of [
+      "blog/removed/index.html",
+      "blog/removed.md",
+      "images/blog/release/future/cover.webp",
+    ]) {
+      write("dist/" + file, "stale");
+      try {
+        assert.throws(check, /mismatch/);
+      } finally {
+        rmSync(path("dist/" + file));
+      }
+    }
+  });
   await t.test("the build check rejects missing manifest icons and directory links", () => {
     const manifest = JSON.parse(read("site.webmanifest"));
     manifest.icons.push({ src: "missing.png" });
     manifest.start_url = "/images";
     write("dist/site.webmanifest", JSON.stringify(manifest));
     assert.throws(
-      () => run("scripts/check-dist.mjs"),
+      () => run("scripts/check-dist.ts"),
       (error) => {
         assert.match(error.stderr, /site\.webmanifest → missing\.png/);
         assert.match(error.stderr, /site\.webmanifest → images/);

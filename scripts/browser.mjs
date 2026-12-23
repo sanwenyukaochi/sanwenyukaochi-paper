@@ -20,7 +20,6 @@ export const viewports = [
   [375, 667],
 ];
 export const origin = "https://site.test";
-export const articlePath = "/blog/hexagonal-architecture-order-service-module-boundary/";
 
 export async function serve(page, root) {
   const directory = resolve(root);

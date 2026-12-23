@@ -1,0 +1,129 @@
+.hero,
+.home-intro {
+  margin-bottom: 3rem;
+}
+
+.hero,
+.home-intro__content {
+  max-width: 760px;
+}
+
+.home-intro {
+  align-items: center;
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+}
+
+.home-intro h1,
+.hero h1 {
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  line-height: 1;
+  margin: 0 0 1rem;
+}
+
+.home-intro p,
+.hero p {
+  color: #475467;
+  font-size: 1.125rem;
+}
+
+.home-intro__media {
+  justify-self: end;
+}
+
+.home-intro__media img,
+.about-profile-photo img {
+  aspect-ratio: 1;
+  background: #dbeafe;
+  border: 1px solid #d1d5db;
+  border-radius: 50%;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  object-position: center top;
+  width: min(100%, 340px);
+}
+
+.about-me {
+  margin-top: 2rem;
+}
+
+.about-me p {
+  margin: 0.5rem 0 0;
+}
+
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.social-links--page {
+  margin-top: 2rem;
+}
+
+.social-links a {
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  color: var(--ink);
+  display: inline-flex;
+  font-size: 0.95rem;
+  font-weight: 700;
+  gap: 0.45rem;
+  line-height: 1;
+  padding: 0.65rem 0.9rem;
+}
+
+.social-links a:hover,
+.share-links a:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: var(--accent-hover);
+  text-decoration: none;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.section-heading {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.section-heading h2 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.section-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.button-link {
+  background: var(--accent);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.8rem 1.1rem;
+}
+
+.button-link:hover {
+  background: var(--accent-hover);
+  text-decoration: none;
+}

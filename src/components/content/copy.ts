@@ -3,6 +3,7 @@ for (const block of document.querySelectorAll(".article pre")) {
   if (!code) continue;
   const button = document.createElement("button");
   button.type = "button";
+  button.setAttribute("aria-live", "polite");
   button.className = "copy-code";
   button.textContent = "Copy";
   button.addEventListener("click", async () => {

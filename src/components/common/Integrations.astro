@@ -2,9 +2,9 @@
 interface Props {
   service: "analytics" | "comments";
 }
-const enabled = import.meta.env.PROD && import.meta.env.CONTEXT === "production";
-const ga = enabled && import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
-const comments = enabled && import.meta.env.PUBLIC_DISQUS_SHORTNAME;
+import { productionSite } from "../../lib/site-mode";
+const ga = productionSite && import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const comments = productionSite && import.meta.env.PUBLIC_DISQUS_SHORTNAME;
 ---
 
 {Astro.props.service === "analytics" && ga && /^G-[A-Z0-9]+$/.test(ga) && (

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { utcDate, isPublished, formatDate } from "../src/lib/publication.ts";
 import {
+  redirects,
   entryPath,
   termSlug,
   assertUnique,
@@ -10,8 +11,11 @@ import {
   outputPath,
   slugify,
 } from "../src/lib/paths.ts";
-import { indexedMarkdownPaths } from "../scripts/articles.mjs";
-import { hasDuePost } from "../scripts/check-due.mjs";
+import { indexedMarkdownPaths } from "../scripts/articles.ts";
+import { publicationPlan } from "../scripts/publication-plan.ts";
+import { parse } from "yaml";
+import { readFileSync } from "node:fs";
+import { buildOrigin } from "../src/lib/environment.ts";
 
 const now = utcDate("2026-12-16");
 
@@ -60,17 +64,62 @@ test("article index uses exact decoded Markdown paths and rejects unrelated resp
     "### 2026",
     "- [甲](https://site.test/blog/%E7%94%B2.md)",
     "- [Other](https://site.test/other/blog/b.md)",
-    "- [HTML](https://site.test/blog/b/)",
   ].join("\r\n");
-  assert.deepEqual(indexedMarkdownPaths(index), new Set(["/blog/甲.md", "/other/blog/b.md"]));
+  assert.deepEqual(
+    indexedMarkdownPaths(index, "https://site.test"),
+    new Set(["/blog/甲.md", "/other/blog/b.md"]),
+  );
   assert.throws(() => indexedMarkdownPaths("<html>Not found</html>"), /Unexpected llms.txt/);
 });
 
-test("trigger builds only for published posts absent from the deployed index", () => {
-  const posts = [
-    { url: "/blog/甲/", published: true },
-    { url: "/blog/b/", published: false },
-  ];
-  assert.equal(hasDuePost(posts, new Set()), true);
-  assert.equal(hasDuePost(posts, new Set(["/blog/甲.md"])), false);
+test("invalid dates, origins and corrupt indexes fail closed", () => {
+  for (const date of ["2026-01-01T24:00", "2026-13-01", new Date(NaN)])
+    assert.throws(() => utcDate(date));
+  for (const value of [
+    "ftp://site.test",
+    "https://site.test/path",
+    "https://user@site.test/",
+    "https://site.test/#",
+  ])
+    assert.throws(() => buildOrigin({ SITE_URL: value }));
+  assert.throws(() => buildOrigin({ NETLIFY: "true" }));
+  assert.equal(buildOrigin({ URL: "https://example.test/" }), "https://example.test");
+  for (const line of [
+    "",
+    "- [Wrong](https://elsewhere.test/x.md)",
+    "- [HTML](https://site.test/blog/b/)",
+  ])
+    assert.throws(() => indexedMarkdownPaths("## All articles\n" + line, "https://site.test"));
+});
+
+test("RSS keeps the newest 50 entries while pagination includes every article", () => {
+  const pages = [...new Set(Object.values(redirects))].map((path) => ({
+    collection: "pages",
+    id: path.slice(1, -1),
+    data: { slug: path, title: "Page", categories: [], tags: [] },
+  }));
+  const posts = Array.from({ length: 51 }, (_, i) => ({
+    collection: "blog",
+    id: "release/p" + i,
+    data: { title: "Post " + i, date: now, categories: [], tags: ["Java"] },
+  }));
+  const plan = publicationPlan([...posts, ...pages], "https://site.test", now);
+  assert.equal(plan.feeds["/blog/"].length, 50);
+  assert.equal(plan.feeds["/tags/java/"].at(-1), "/blog/p49/");
+  assert.ok(plan.pages.includes("/blog/page/5/"));
+  assert.ok(plan.pages.includes("/blog/p50/"));
+  assert.ok(!plan.pages.includes("/blog/page/6/"));
+});
+
+test("publication workflow consumes the due flag and only exposes the hook to its final step", () => {
+  const workflow = parse(readFileSync(".github/workflows/daily-deploy.yml", "utf8"));
+  assert.equal(workflow.on.schedule[0].cron, "0 0 * * *");
+  const { steps } = workflow.jobs.publish;
+  const check = steps.find((step) => step.run === "node scripts/check-due.ts");
+  assert.equal(check.if, "github.event_name == 'schedule'");
+  const triggers = steps.filter((step) => step.env?.NETLIFY_BUILD_HOOK);
+  assert.equal(triggers.length, 1);
+  assert.equal(triggers[0], steps.at(-1));
+  assert.ok(triggers[0].if.includes("steps." + check.id + ".outputs.due == 'true'"));
+  assert.ok(triggers[0].if.includes("github.event_name == 'workflow_dispatch'"));
 });

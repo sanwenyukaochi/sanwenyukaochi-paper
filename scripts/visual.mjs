@@ -3,7 +3,7 @@ import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import sharp from "sharp";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
-import { articlePath, channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
+import { channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
 
 const selectors =
   ".site-header,.site-brand,header nav,.site-header__actions,main,h1,.post-card,.list-sidebar,.article-toc,.article__hero,.article table,.article pre,.alert,.box-shortcode,.book-card,.course-card,.pagination,.site-footer,.search-modal__dialog,.site-agents__menu";
@@ -72,6 +72,7 @@ function diff(expected, actual, file) {
   return { ratio: pixels / (width * height), shift, pixels };
 }
 export async function compare({ cases, reference, actual, out, update = false }) {
+  if (update && process.env.CI) throw Error("Cannot update baselines in CI");
   const browser = await chromium.launch({ channel });
   const results = [];
   mkdirSync(out, { recursive: true });
@@ -122,24 +123,43 @@ export async function compare({ cases, reference, actual, out, update = false })
       out + "/results.json",
       JSON.stringify({ version: browser.version(), results }, null, 2),
     );
-    if (update) console.log("Updated personal baselines");
+    if (update) console.log("Updated selected baselines");
     else console.log("Passed", results.filter((r) => r.pass).length, "/", results.length);
     if (results.some((r) => !r.pass)) process.exitCode = 1;
   } finally {
     await browser.close();
   }
 }
-if (import.meta.main)
-  await compare({
-    actual: "dist",
-    out: "test-results/personal",
-    update: process.argv.includes("--update"),
-    cases: [
-      ["home", "/"],
-      ["blog", "/blog/"],
-      ["post", articlePath],
-      ["about", "/about/"],
-      ["search", "/", "search"],
-      ["mobile", "/", "menu"],
-    ],
-  });
+if (import.meta.main) {
+  const update = process.argv.includes("--update");
+  if (process.argv.includes("--fixtures")) {
+    const { default: setup, articlePath } = await import("../tests/fixture-site.mjs");
+    const cleanup = setup();
+    try {
+      await compare({
+        actual: process.env.UI_FIXTURE,
+        out: "test-results/fixtures",
+        update,
+        cases: [["fixture", articlePath]],
+      });
+    } finally {
+      cleanup();
+    }
+  } else {
+    const { details } = JSON.parse(readFileSync(".astro/publication.json", "utf8"));
+    const post = details.findLast((item) => item.collection === "blog")?.path;
+    await compare({
+      actual: "dist",
+      out: "test-results/personal",
+      update,
+      cases: [
+        ["home", "/"],
+        ["blog", "/blog/"],
+        ...(post ? [["post", post]] : []),
+        ["about", "/about/"],
+        ["search", "/", "search"],
+        ["mobile", "/", "menu"],
+      ],
+    });
+  }
+}

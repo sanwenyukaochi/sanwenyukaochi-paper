@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
+import type { PublicationPlan } from "../scripts/publication-plan.ts";
 import { test, expect, type Page } from "@playwright/test";
-import { articlePath, serve, origin, viewports } from "../scripts/browser.mjs";
+import { AxeBuilder } from "@axe-core/playwright";
+import { articlePath } from "./fixture-site.mjs";
+import { serve, origin, viewports } from "../scripts/browser.mjs";
 
 const layoutPaths = [
   "/blog/",
   "/pages/",
-  "/blog/agile-user-story-for-junior-developers/",
   articlePath,
   "/about/",
   "/blog/contact-me/",
@@ -16,7 +19,7 @@ const layoutPaths = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  await serve(page, "dist");
+  await serve(page, process.env.UI_FIXTURE!);
 });
 
 async function checkLayout(page: Page, path: string) {
@@ -66,7 +69,7 @@ async function checkLayout(page: Page, path: string) {
   }
 }
 
-for (const [width, height] of viewports) {
+for (const [width, height] of [...viewports, [320, 640], [640, 800], [641, 800], [1279, 800]]) {
   test("navigation and viewport " + width, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await checkLayout(page, "/");
@@ -105,7 +108,7 @@ test("search by configured hostname, focus trap and escape", async ({ page }) =>
   await button.click();
   const keywords = "Spring Boot";
   await input.fill(keywords);
-  const host = await page.locator("form").getAttribute("data-host");
+  const host = new URL(origin).hostname;
   const search = page.waitForRequest((req) =>
     req.url().startsWith("https://www.google.com/search?"),
   );
@@ -132,4 +135,134 @@ test("article metadata, clipboard, RSS and privacy", async ({ page, context }) =
   expect(await page.evaluate(() => navigator.clipboard.readText())).toEqual(
     await pre.locator("code").textContent(),
   );
+});
+
+test("real build serves the blog and each published post", async ({ browser }) => {
+  const page = await browser.newPage();
+  try {
+    await serve(page, "dist");
+    const plan: PublicationPlan = JSON.parse(readFileSync(".astro/publication.json", "utf8"));
+    const paths = [];
+    for (const route of plan.pages.filter((path) => /^\/blog\/(?:page\/\d+\/)?$/.test(path))) {
+      await page.goto(origin + route);
+      await expect(page.locator("h1")).toHaveText("Blogs");
+      paths.push(
+        ...(await page
+          .locator(".post-card h2 a")
+          .evaluateAll((links) => links.map((a) => a.getAttribute("href")))),
+      );
+    }
+    expect(paths).toEqual(
+      plan.details.filter((item) => item.collection === "blog").map((item) => item.path),
+    );
+    for (const path of paths) {
+      expect((await page.goto(origin + path))?.ok()).toBeTruthy();
+      await expect(page.locator("article h1")).toBeVisible();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("short mobile viewports keep the last link reachable and restore focus", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto(origin);
+  const toggle = page.getByRole("button", { name: "Menu", exact: true });
+  await toggle.click();
+  const about = page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "About" });
+  await about.focus();
+  await expect(about).toBeInViewport({ ratio: 0.95 });
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(about).toBeHidden();
+  const agents = page.getByRole("button", { name: "AI Agents" });
+  await agents.press("ArrowDown");
+  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem").last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(agents).toBeFocused();
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("navigation flows above the title and search works as a GET form", async ({ page }) => {
+    for (const [width, height] of [
+      [375, 667],
+      [568, 320],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(origin + articlePath);
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      const title = page.locator("h1");
+      await expect(nav).toBeVisible();
+      const box = (await nav.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await title.boundingBox())!.y);
+      await title.scrollIntoViewIfNeeded();
+      await expect(title).toBeInViewport();
+      const form = page.getByRole("search");
+      await expect(form).toHaveAttribute("action", "https://www.google.com/search");
+      await expect(form.locator('[name="sitesearch"]')).toHaveValue("site.test");
+    }
+  });
+});
+
+test("preview privacy and automated accessibility checks", async ({ page }) => {
+  for (const path of ["/", articlePath, "/404.html"]) {
+    await page.goto(origin + path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect
+      .soft(
+        result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+        path,
+      )
+      .toEqual([]);
+  }
+});
+
+test("fixture resource budget and layout stability", async ({ page }) => {
+  await page.addInitScript(() => {
+    let shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if ("hadRecentInput" in entry && !entry.hadRecentInput && "value" in entry)
+          shift += Number(entry.value);
+      }
+      document.documentElement.dataset.layoutShift = String(shift);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  for (const path of ["/", articlePath]) {
+    await page.goto(origin + path);
+    const metrics = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((image) => image.decode()));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const bytes = performance
+        .getEntriesByType("resource")
+        .reduce((total, entry) => total + (entry as PerformanceResourceTiming).decodedBodySize, 0);
+      return { bytes, shift: Number(document.documentElement.dataset.layoutShift ?? 0) };
+    });
+    expect(metrics.bytes).toBeGreaterThan(0);
+    expect(metrics.bytes).toBeLessThan(512 * 1024);
+    expect(metrics.shift).toBeLessThanOrEqual(0.1);
+  }
+});
+
+test("keyboard skip link clears the sticky header", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 700 });
+  await page.goto(origin + articlePath);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  const back = page.getByRole("link", { name: "Back to Blog" });
+  await expect(back).toBeFocused();
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect((await back.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
 });

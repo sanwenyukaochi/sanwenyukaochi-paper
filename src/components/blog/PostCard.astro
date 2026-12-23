@@ -14,7 +14,14 @@ const url = entryPath(post);
 <article class="post-card">
   <a class="post-card__image-link" href={url} aria-label={title}>
     {image ? (
-      <img class="post-card__image" src={previewPath(image)} loading="lazy" alt="" />
+      <img
+        class="post-card__image"
+        src={previewPath(image)}
+        width="600"
+        height="340"
+        loading="lazy"
+        alt=""
+      />
     ) : (
       <span class="post-card__image post-card__image--blank" aria-hidden="true"></span>
     )}
@@ -35,7 +42,7 @@ const url = entryPath(post);
     </h2>
     <p>{summary(post)}</p>
     {tags.length > 0 && (
-      <div class="post-card__tags" aria-label="Tags">
+      <div class="post-card__tags" role="group" aria-label="Tags">
         {tags.map((tag) => (
           <a href={taxonomyPath("tags", tag)}>#{tag}</a>
         ))}
