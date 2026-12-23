@@ -1,7 +1,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { isPublished } from "./publication";
 import { termSlug } from "./paths";
-import { byPublication, contentIndex } from "./listings";
+import { byPublication, type ContentIndex as Index } from "./listings";
 export { contentIndex, sections, listings } from "./listings";
 export type Post = CollectionEntry<"blog">;
 export type Entry = Post | CollectionEntry<"pages"> | CollectionEntry<"trainings">;
@@ -24,7 +24,7 @@ export async function loadContent() {
   const published = all.filter((entry) => isPublished(entry, now));
   return { published, details: import.meta.env.LOCAL_PREVIEW ? all : published };
 }
-export type ContentIndex = ReturnType<typeof contentIndex<Entry>>;
+export type ContentIndex = Index<Entry>;
 export function relatedPosts(post: Post, all: Post[]) {
   const categories = new Set(post.data.categories.map(termSlug));
   return all

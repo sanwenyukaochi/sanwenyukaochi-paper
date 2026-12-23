@@ -34,7 +34,9 @@ export function contentIndex<T extends SourceEntry>(published: T[]) {
     tags: terms(published, "tags"),
   };
 }
-export function sections<T extends SourceEntry>(index: ReturnType<typeof contentIndex<T>>) {
+export type ContentIndex<T extends SourceEntry> = ReturnType<typeof contentIndex<T>>;
+
+export function sections<T extends SourceEntry>(index: ContentIndex<T>) {
   return [
     { url: "/blog/", name: "Blogs", items: index.posts },
     { url: "/pages/", name: "Pages", items: index.pages },
@@ -42,16 +44,22 @@ export function sections<T extends SourceEntry>(index: ReturnType<typeof content
     ...taxonomies.flatMap((field) => index[field].map((term) => ({ ...term, field }))),
   ].filter((section) => section.url === "/blog/" || section.items.length);
 }
-export function listings<T extends SourceEntry>(index: ReturnType<typeof contentIndex<T>>) {
+
+export function listingPaths(base: string, count: number) {
+  const total = Math.max(1, Math.ceil(count / SITE.postsPerPage));
+  return Array.from({ length: total }, (_, i) => pagePath(base, i + 1));
+}
+
+export function listings<T extends SourceEntry>(index: ContentIndex<T>) {
   return sections(index).flatMap((list) => {
-    const total = Math.max(1, Math.ceil(list.items.length / SITE.postsPerPage));
-    return Array.from({ length: total }, (_, index) => ({
+    const paths = listingPaths(list.url, list.items.length);
+    return paths.map((path, index) => ({
       title: list.name,
       eyebrow: "field" in list ? "Tagged" : "Browse",
       base: list.url,
-      path: pagePath(list.url, index + 1),
+      path,
       page: index + 1,
-      total,
+      total: paths.length,
       items: list.items.slice(index * SITE.postsPerPage, (index + 1) * SITE.postsPerPage),
     }));
   });

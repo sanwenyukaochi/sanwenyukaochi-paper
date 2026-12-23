@@ -5,7 +5,7 @@ export const articlePath = "/blog/reading-example/";
 
 // One isolated build per Playwright invocation. No user posts or draft assets are copied.
 export default function setup() {
-  const { write, run, path, cleanup } = createProject(undefined, undefined, "deploy-preview");
+  const { write, run, path, cleanup } = createProject({ context: "deploy-preview" });
   try {
     write(
       "src/content/blog/release/reading-example.md",

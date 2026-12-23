@@ -1,7 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { parse, stringify } from "yaml";
 import { schemas, type SourceEntry } from "../src/lib/schema.ts";
-import { isPublished } from "../src/lib/publication.ts";
 import { byPublication } from "../src/lib/listings.ts";
 
 export function readMarkdown(file: string) {
@@ -18,7 +17,7 @@ export function serializeMarkdown(data: unknown, body = "") {
 }
 
 // Scope the glob at its source, so a private draft is never opened by a production command.
-export function publishedEntries(now: Date) {
+export function readEntries() {
   const entries: SourceEntry[] = [];
   for (const collection of ["blog", "pages", "trainings"] as const) {
     const base = "src/content/" + collection;
@@ -35,7 +34,7 @@ export function publishedEntries(now: Date) {
           body,
           data: schemas[collection].parse(data),
         } as SourceEntry;
-        if (isPublished(entry, now)) entries.push(entry);
+        entries.push(entry);
       } catch (cause) {
         throw Error("Invalid article " + file, { cause });
       }

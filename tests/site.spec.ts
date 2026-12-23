@@ -137,7 +137,7 @@ test("article metadata, clipboard, RSS and privacy", async ({ page, context }) =
   );
 });
 
-test("real build serves the blog and each published post", async ({ browser }) => {
+test("real build serves blog pagination and every published entry", async ({ browser }) => {
   const page = await browser.newPage();
   try {
     await serve(page, "dist");
@@ -155,9 +155,11 @@ test("real build serves the blog and each published post", async ({ browser }) =
     expect(paths).toEqual(
       plan.details.filter((item) => item.collection === "blog").map((item) => item.path),
     );
-    for (const path of paths) {
+    for (const { path, title } of plan.details) {
       expect((await page.goto(origin + path))?.ok()).toBeTruthy();
-      await expect(page.locator("article h1")).toBeVisible();
+      const heading = page.locator("article > h1");
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveText(title);
     }
   } finally {
     await page.close();

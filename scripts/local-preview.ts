@@ -1,6 +1,6 @@
 import { resolve, sep } from "node:path";
 import type { AstroIntegration } from "astro";
-import { optimizeImages } from "./optimize-images.ts";
+import { previewImages } from "./optimize-images.ts";
 
 export const localPreview: AstroIntegration = {
   name: "local-preview",
@@ -11,7 +11,7 @@ export const localPreview: AstroIntegration = {
       });
     },
     async "astro:server:setup"({ server, logger }) {
-      await optimizeImages("dev");
+      await previewImages();
       // Resolve preview assets before Vite's public directory, even during a separate build.
       server.middlewares.use((req, _res, next) => {
         if (req.url && /^\/(?:preview-)?images\//.test(req.url)) req.url = "/.astro" + req.url;
@@ -27,7 +27,7 @@ export const localPreview: AstroIntegration = {
         timer = setTimeout(() => {
           queue = queue
             .then(async () => {
-              await optimizeImages("dev");
+              await previewImages();
               server.ws.send({ type: "full-reload" });
             })
             .catch((error) => logger.error(String(error)));

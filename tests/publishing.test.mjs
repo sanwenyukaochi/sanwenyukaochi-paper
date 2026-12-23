@@ -1,23 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ESLint } from "eslint";
 import { utcDate, isPublished, formatDate } from "../src/lib/publication.ts";
+import { publicImageFilter } from "../src/lib/images.ts";
 import {
-  redirects,
   entryPath,
   termSlug,
   assertUnique,
   pagePath,
+  firstPageAlias,
+  isFirstPageAlias,
   previewPath,
   outputPath,
   slugify,
 } from "../src/lib/paths.ts";
 import { indexedMarkdownPaths } from "../scripts/articles.ts";
-import { publicationPlan } from "../scripts/publication-plan.ts";
 import { parse } from "yaml";
 import { readFileSync } from "node:fs";
 import { buildOrigin } from "../src/lib/environment.ts";
 
 const now = utcDate("2026-12-16");
+
+test("new domain modules cannot import Node, Astro or presentation code", async () => {
+  const imports = [
+    "fs",
+    "node:fs",
+    "astro:content",
+    "astro/loaders",
+    "../../components/blog/Listing.astro",
+  ];
+  const source = [...imports, "../paths.ts"].map((name) => 'import "' + name + '";').join("\n");
+  const [result] = await new ESLint().lintText(source, { filePath: "src/lib/new/rule.ts" });
+  assert.deepEqual(
+    result.messages
+      .filter((message) => message.ruleId === "no-restricted-imports")
+      .map((message) => message.line),
+    imports.map((_, index) => index + 1),
+  );
+});
 
 test("UTC dates, explicit offsets, invalid calendar dates", () => {
   assert.equal(now.toISOString(), "2026-12-16T00:00:00.000Z");
@@ -43,6 +63,31 @@ test("directory, flags and schedule are independent", () => {
   );
 });
 
+test("dedicated directories follow the full slug and legacy covers respect the publication clock", () => {
+  const post = {
+    collection: "blog",
+    id: "release/2026-12-16-post",
+    data: { slug: "series/part", date: now },
+  };
+  const files = ["blog/release/series/part/cover.webp", "blog/release/2026-12-16-post.webp"];
+  const before = publicImageFilter([post], new Date(+now - 1));
+  const after = publicImageFilter([post], now);
+  for (const file of files) {
+    assert.equal(before(file), false);
+    assert.equal(after(file), true);
+  }
+  assert.equal(after("blog/release/series/other.webp"), false);
+  assert.equal(after("blog/release/2026-12-16-post/cover.webp"), false);
+  assert.equal(after("blog/draft/series/part/cover.webp"), false);
+  assert.equal(before("common/logo.webp"), true);
+  const hidden = {
+    ...post,
+    id: "release/other",
+    data: { draft: true, image: "/images/" + files[0] },
+  };
+  assert.throws(() => publicImageFilter([post, hidden], now)(files[0]), /Ambiguous image owner/);
+});
+
 test("stable slugs, pagination and conflict checks", () => {
   const post = { collection: "blog", id: "release/2026-12-16-测试", data: {} };
   assert.equal(entryPath(post), "/blog/测试/");
@@ -50,6 +95,9 @@ test("stable slugs, pagination and conflict checks", () => {
   assert.throws(() => entryPath({ ...post, data: { slug: "../x" } }));
   assert.throws(() => assertUnique(["/Blog/x/", "/blog/x/"]));
   assert.equal(pagePath("/tags/java/", 2), "/tags/java/page/2/");
+  assert.equal(firstPageAlias("/tags/java/"), "/tags/java/page/1/");
+  assert.equal(isFirstPageAlias("/tags/java/page/1/"), true);
+  assert.equal(isFirstPageAlias("/blog/series/page/1/"), false);
   assert.equal(slugify(" Spring Boot / 教程！"), "Spring-Boot-教程");
   assert.equal(termSlug("Spring Boot"), "spring-boot");
   assert.equal(outputPath("/"), "index.html");
@@ -90,25 +138,6 @@ test("invalid dates, origins and corrupt indexes fail closed", () => {
     "- [HTML](https://site.test/blog/b/)",
   ])
     assert.throws(() => indexedMarkdownPaths("## All articles\n" + line, "https://site.test"));
-});
-
-test("RSS keeps the newest 50 entries while pagination includes every article", () => {
-  const pages = [...new Set(Object.values(redirects))].map((path) => ({
-    collection: "pages",
-    id: path.slice(1, -1),
-    data: { slug: path, title: "Page", categories: [], tags: [] },
-  }));
-  const posts = Array.from({ length: 51 }, (_, i) => ({
-    collection: "blog",
-    id: "release/p" + i,
-    data: { title: "Post " + i, date: now, categories: [], tags: ["Java"] },
-  }));
-  const plan = publicationPlan([...posts, ...pages], "https://site.test", now);
-  assert.equal(plan.feeds["/blog/"].length, 50);
-  assert.equal(plan.feeds["/tags/java/"].at(-1), "/blog/p49/");
-  assert.ok(plan.pages.includes("/blog/page/5/"));
-  assert.ok(plan.pages.includes("/blog/p50/"));
-  assert.ok(!plan.pages.includes("/blog/page/6/"));
 });
 
 test("publication workflow consumes the due flag and only exposes the hook to its final step", () => {

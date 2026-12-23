@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { siteOrigin } from "../src/lib/environment.ts";
 import { indexedMarkdownPaths } from "./articles.ts";
+import { inspectHtml } from "./html.ts";
 
 export async function checkLive(site: string, request = fetch) {
   const origin = siteOrigin(site);
@@ -15,11 +16,9 @@ export async function checkLive(site: string, request = fetch) {
   }
 
   for (const path of ["/", "/blog/", "/about/"]) {
-    const html = await get(path);
-    if (
-      !html.includes('rel="canonical" href="' + origin + path + '"') ||
-      /name="robots" content="noindex/.test(html)
-    )
+    const url = origin + path;
+    const { canonicals, noindex, refresh } = inspectHtml(await get(path), url);
+    if (canonicals.length !== 1 || canonicals[0] !== url || noindex || refresh.length)
       throw Error("Unexpected canonical or indexing policy at " + path);
   }
   const parser = new XMLParser();
@@ -29,18 +28,20 @@ export async function checkLive(site: string, request = fetch) {
   if (!index.includes("<loc>" + origin + "/sitemap-") || (await get("/sitemap.xml")) !== index)
     throw Error("Sitemap alias or origin mismatch");
   const paths = indexedMarkdownPaths(await get("/llms.txt"), origin);
-  const alias = await request(origin + "/about-me/", {
+  const aliasUrl = origin + "/about-me/";
+  const alias = await request(aliasUrl, {
     redirect: "manual",
     signal: AbortSignal.timeout(15000),
   });
-  const target = alias.headers.get("location");
-  const valid =
-    alias.status === 200
-      ? (await alias.text()).includes("url=/about/")
-      : [301, 302, 307, 308].includes(alias.status) &&
-        target &&
-        new URL(target, origin).href === origin + "/about/";
-  if (!valid) throw Error("Unexpected redirect from /about-me/");
+  const location = alias.headers.get("location");
+  let target;
+  if (alias.status === 200) {
+    const { refresh } = inspectHtml(await alias.text(), aliasUrl);
+    if (refresh.length === 1) target = refresh[0];
+  } else if ([301, 302, 307, 308].includes(alias.status) && location) {
+    target = new URL(location, aliasUrl).href;
+  }
+  if (target !== origin + "/about/") throw Error("Unexpected redirect from /about-me/");
   await get("/__health_missing_page__/", 404);
   return paths.size;
 }

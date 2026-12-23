@@ -10,7 +10,7 @@ export const redirects = {
   "/videos/": "/blog/videos/",
 };
 
-export function entryPath(entry: { collection: string; id: string; data: { slug?: string } }) {
+export function entrySlug(entry: { id: string; data: { slug?: string } }) {
   const file = entry.id
     .replace(/\/index$/, "")
     .split("/")
@@ -19,8 +19,11 @@ export function entryPath(entry: { collection: string; id: string; data: { slug?
   const slug = (entry.data.slug?.trim() ?? file).replace(/^\/+|\/+$/g, "");
   if (!slug.split("/").every((part) => /^[\p{L}\p{N}_-]+$/u.test(part)))
     throw Error("Invalid slug: " + slug);
+  return slug;
+}
+export function entryPath(entry: { collection: string; id: string; data: { slug?: string } }) {
   const prefix = entry.collection === "pages" ? "/" : "/" + entry.collection + "/";
-  return prefix + slug + "/";
+  return prefix + entrySlug(entry) + "/";
 }
 // Astro rest parameters omit the leading and trailing slash of a public URL.
 export function routeParam(path: string) {
@@ -50,6 +53,17 @@ export function taxonomyPath(field: Taxonomy, name?: string) {
 }
 export function pagePath(base: string, page: number) {
   return page === 1 ? base : base + "page/" + page + "/";
+}
+const firstPageSuffix = "page/1/";
+export function firstPageAlias(base: string) {
+  return base + firstPageSuffix;
+}
+export function isFirstPageAlias(path: string) {
+  const section = path.slice(0, -firstPageSuffix.length);
+  return (
+    path.endsWith(firstPageSuffix) &&
+    /^\/(?:blog|pages|trainings|(?:categories|tags)\/[^/]+)\/$/.test(section)
+  );
 }
 export function previewPath(image: string) {
   return image.replace(/^\/images\//, "/preview-images/");

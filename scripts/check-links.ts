@@ -1,4 +1,4 @@
-import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import { inspectHtml } from "./html.ts";
 import { outputPath } from "../src/lib/paths.ts";
 import type { PublicationPlan } from "./publication-plan.ts";
 
@@ -24,28 +24,20 @@ export function checkLinks(
   function inspectPage(file: string) {
     const anchors = new Set<string>();
     ids.set(file, anchors);
-    const refresh: string[] = [];
-    const canonicals: string[] = [];
-    let noindex = false;
-    function visit(node: DefaultTreeAdapterTypes.Node) {
-      if ("attrs" in node) {
-        const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+    const { canonicals, noindex, refresh } = inspectHtml(
+      read(file),
+      origin + "/" + file,
+      (attrs) => {
         if (attrs.id) anchors.add(attrs.id);
         for (const url of [attrs.href, attrs.src, attrs.poster]) addLink(file, url);
-        if (attrs.name === "robots" && /\bnoindex\b/i.test(attrs.content)) noindex = true;
         if (attrs.srcset && !attrs.srcset.includes("data:"))
           for (const source of attrs.srcset.split(","))
             addLink(file, source.trim().split(/\s+/)[0]);
         if (attrs.property === "og:image") addLink(file, attrs.content);
-        if (attrs.rel === "canonical") canonicals.push(attrs.href);
-        if (attrs["http-equiv"]?.toLowerCase() === "refresh")
-          refresh.push(new URL(attrs.content.replace(/^0;\s*url=/i, ""), origin + "/" + file).href);
         if ("data-search-form" in attrs && attrs["data-host"] !== new URL(origin).hostname)
           errors.push("Invalid search host: " + file);
-      }
-      if ("childNodes" in node) node.childNodes.forEach(visit);
-    }
-    visit(parse(read(file)));
+      },
+    );
     const redirect = redirects.get(file);
     if (noindex !== (!plan.production || Boolean(redirect) || file === "404.html"))
       errors.push("Unexpected indexing policy: " + file);

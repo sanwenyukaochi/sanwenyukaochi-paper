@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { callouts, tables } from "./scripts/callouts.mjs";
-import { redirects } from "./src/lib/paths.ts";
+import { isFirstPageAlias, redirects } from "./src/lib/paths.ts";
 import { theme } from "./src/styles/monokai.mjs";
 import { buildOrigin } from "./src/lib/environment.ts";
 import { localPreview } from "./scripts/local-preview.ts";
@@ -16,8 +16,7 @@ export default defineConfig({
     sitemap({
       filter: (url) => {
         const { pathname } = new URL(url);
-        const firstPage = /^\/(?:blog|pages|trainings|(?:categories|tags)\/[^/]+)\/page\/1\/$/;
-        return !Object.hasOwn(redirects, pathname) && !firstPage.test(pathname);
+        return !Object.hasOwn(redirects, pathname) && !isFirstPageAlias(pathname);
       },
     }),
   ],

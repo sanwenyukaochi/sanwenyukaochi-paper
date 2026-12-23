@@ -8,6 +8,7 @@ export const SITE = {
   authorImage: "/web-app-manifest-512x512.png",
   supportUrl: "",
   postsPerPage: 12,
+  feedLimit: 50,
 } as const;
 
 export const AI_FILES = ["llms.txt", "llms-full.txt"] as const;

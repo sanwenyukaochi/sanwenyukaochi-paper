@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
-import { publishedEntries, indexedMarkdownPaths } from "./articles.ts";
+import { readEntries, indexedMarkdownPaths } from "./articles.ts";
+import { isPublished } from "../src/lib/publication.ts";
 import { entryPath, markdownPath } from "../src/lib/paths.ts";
 import { siteOrigin } from "../src/lib/environment.ts";
 
@@ -12,7 +13,9 @@ export async function checkDue(env: NodeJS.ProcessEnv, request = fetch, now = ne
   });
   if (!response.ok) throw Error("Cannot verify deployed articles: " + response.status);
   const deployed = indexedMarkdownPaths(await response.text(), origin);
-  const due = publishedEntries(now).some((entry) => !deployed.has(markdownPath(entryPath(entry))));
+  const due = readEntries().some(
+    (entry) => isPublished(entry, now) && !deployed.has(markdownPath(entryPath(entry))),
+  );
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, "due=" + due + "\n");
   return due;
 }

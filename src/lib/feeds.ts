@@ -14,7 +14,7 @@ export function feed(items: Entry[], site: URL, section?: string) {
       `<atom:link href="${new URL("rss.xml", site)}" rel="self" type="application/rss+xml"/>`,
       lastBuild && `<lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>`,
     ].join(""),
-    items: items.slice(0, 50).map((entry) => ({
+    items: items.slice(0, SITE.feedLimit).map((entry) => ({
       title: entry.data.title,
       description: summary(entry) || entry.data.title,
       pubDate: entry.data.date,

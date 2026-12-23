@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { readMarkdown, serializeMarkdown } from "../scripts/articles.ts";
 import { SITE } from "../src/config.ts";
 import { checkLive } from "../scripts/check-live.ts";
+import { inspectHtml } from "../scripts/html.ts";
 import { redirects, outputPath } from "../src/lib/paths.ts";
 
 const privateMarker = "private-sentinel";
@@ -21,7 +22,8 @@ test("Markdown round trips preserve horizontal rules in the body", (t) => {
 });
 
 test("clean checks Astro locks before removing unused directories", (t) => {
-  const { path, write, run } = createProject(t, ["scripts/clean.mjs"]);
+  const { path, write, run } = workspace(t);
+  write("scripts/clean.mjs", readFileSync("scripts/clean.mjs"));
   const clean = () => run("scripts/clean.mjs");
   const lock = JSON.stringify({ pid: process.pid });
   write("dist/index.html", "preview");
@@ -43,6 +45,28 @@ test("clean checks Astro locks before removing unused directories", (t) => {
   rmSync(path(".astro/dev.json"));
   clean();
   assert.ok(!existsSync(path(".astro")));
+});
+
+test("a legacy filename cannot publish another post's scheduled cover", (t) => {
+  const { path, write, run } = createProject({ t });
+  const post = { title: "Example", description: "Cover ownership", date: "2024-01-01" };
+  write("src/content/blog/release/demo.md", serializeMarkdown({ ...post, slug: "renamed" }));
+  write(
+    "src/content/blog/release/2999-01-01-demo.md",
+    serializeMarkdown({
+      ...post,
+      date: "2999-01-01",
+      slug: "demo",
+      image: "/images/blog/release/demo.svg",
+    }),
+  );
+  write("raw-images/blog/release/demo.svg", "<svg/>");
+  for (const script of ["scripts/optimize-images.ts", "scripts/build.ts"]) {
+    assert.throws(() => run(script), /Ambiguous image owner.*demo\.svg/);
+    for (const size of ["images", "preview-images"]) {
+      assert.ok(!existsSync(path("public/" + size + "/blog/release/demo.svg")));
+    }
+  }
 });
 
 function writePosts(write) {
@@ -94,12 +118,11 @@ function writePosts(write) {
     "src/content/trainings/future.md",
     serializeMarkdown({ ...hidden, date: "2999-01-01", draft: false }),
   );
-  // Keep the tutorial list independent of posts excluded from this build.
-  write("src/content/pages/tutorials.md", serializeMarkdown({ title: "Tutorials" }));
 }
 
 test("isolated production build", async (t) => {
-  const { path, write, run } = createProject(t);
+  const { path, write, run } = createProject({ t });
+  const scenario = (name) => run("tests/scenarios.ts", name);
   const draftPath = run("scripts/new-post.ts", "私有草稿").trim();
   assert.match(draftPath, /^src\/content\/blog\/draft\/\d{4}-\d{2}-\d{2}-私有草稿\.md$/);
   writePosts(write);
@@ -118,11 +141,7 @@ test("isolated production build", async (t) => {
   write("raw-images/blog/release/中文测试.png", image);
   write("public/images/PUBLISHED.webp", image);
   write("public/images/blog/release/future/cover.webp", image);
-  run(
-    "--input-type=module",
-    "-e",
-    'import {optimizeImages} from "./scripts/optimize-images.ts"; await optimizeImages("dev");',
-  );
+  scenario("dev-images");
   run("scripts/optimize-images.ts");
   for (const file of draftImages) assert.ok(!existsSync(path(`public/${file}`)), file);
   for (const file of draftImages) assert.ok(existsSync(path(`.astro/${file}`)), file);
@@ -133,11 +152,7 @@ test("isolated production build", async (t) => {
     "src/content/pages/crossing.md",
     serializeMarkdown({ title: privateMarker, date: "2026-03-01T00:00:00.001Z" }),
   );
-  run(
-    "--input-type=module",
-    "-e",
-    'import {buildSite} from "./scripts/build.ts";await buildSite(new Date("2026-03-01T00:00:00Z"));',
-  );
+  scenario("build");
   assert.equal(existsSync(path("dist/crossing/index.html")), false);
   assert.ok(readdirSync(path("dist/images")).includes("published.webp"));
   assert.ok(existsSync(path("dist/images/blog/release/中文测试.webp")));
@@ -270,15 +285,9 @@ test("isolated production build", async (t) => {
   });
 
   await t.test("rechecking a snapshot ignores a later publication clock", () => {
-    run(
-      "--input-type=module",
-      "-e",
-      'import {mock} from "node:test";mock.timers.enable({apis:["Date"],now:Date.parse("3000-01-01")});await import("./scripts/check-dist.ts");',
-    );
+    scenario("recheck");
   });
   await t.test("scheduled checks report missing posts, pages and trainings without network", () => {
-    const script =
-      'import {checkDue} from "./scripts/check-due.ts";import {readFileSync} from "node:fs";await checkDue({SITE_URL:"https://site.test",GITHUB_OUTPUT:"output"}, async ()=>new Response(readFileSync("index.txt","utf8")),new Date("2026-03-01"));';
     const index = read("llms.txt");
     for (const url of ["", "/blog/中文测试.md", "/about.md", "/trainings/java.md"]) {
       write(
@@ -291,30 +300,51 @@ test("isolated production build", async (t) => {
           : index,
       );
       write("output", "");
-      run("--input-type=module", "-e", script);
+      scenario("due");
       assert.equal(readFileSync(path("output"), "utf8"), "due=" + Boolean(url) + "\n");
     }
     write("index.txt", "<html>oops</html>");
     write("output", "");
-    assert.throws(() => run("--input-type=module", "-e", script), /Unexpected llms/);
+    assert.throws(() => scenario("due"), /Unexpected llms/);
     assert.equal(readFileSync(path("output"), "utf8"), "");
   });
 
-  await t.test("read-only live checks validate deployed routes and reject a soft 404", async () => {
-    const request = async (url) => {
-      const name = new URL(url).pathname;
-      if (name === "/__health_missing_page__/") return new Response(null, { status: 404 });
-      return new Response(read(name === "/sitemap.xml" ? "sitemap-index.xml" : outputPath(name)));
-    };
-    const site = "https://site.test";
-    assert.ok((await checkLive(site, request)) > 0);
-    await assert.rejects(
-      checkLive(site, (url) =>
-        url.includes("__health_missing") ? new Response("") : request(url),
-      ),
-      /instead of 404/,
-    );
-  });
+  await t.test(
+    "live checks parse metadata and require the exact redirect and 404 status",
+    async () => {
+      const request = async (url) => {
+        const name = new URL(url).pathname;
+        if (name === "/__health_missing_page__/") return new Response(null, { status: 404 });
+        return new Response(read(name === "/sitemap.xml" ? "sitemap-index.xml" : outputPath(name)));
+      };
+      const site = "https://site.test";
+      assert.ok((await checkLive(site, request)) > 0);
+      const replace = (path, response) =>
+        checkLive(site, async (url) => (url === site + path ? response : request(url)));
+      const canonical = "<link href='https://site.test/' rel='canonical'>";
+      await replace("/", new Response(canonical));
+      await assert.rejects(
+        replace("/", new Response(canonical + "<meta content='follow, NOINDEX' name='robots'>")),
+        /indexing policy/,
+      );
+      await assert.rejects(
+        replace(
+          "/about-me/",
+          new Response('<meta http-equiv="refresh" content="0;url=/about/wrong/">'),
+        ),
+        /Unexpected redirect/,
+      );
+      await replace("/about-me/", Response.redirect(site + "/about/", 301));
+      await assert.rejects(
+        replace("/about-me/", Response.redirect(site + "/about/wrong/", 302)),
+        /Unexpected redirect/,
+      );
+      await assert.rejects(
+        replace("/__health_missing_page__/", new Response("")),
+        /instead of 404/,
+      );
+    },
+  );
 
   await t.test("output verification catches stale, missing, reordered and misdirected data", () => {
     const check = () => run("scripts/check-dist.ts");
@@ -375,4 +405,36 @@ test("isolated production build", async (t) => {
       },
     );
   });
+});
+
+test("generated feeds keep the latest 50 posts and pagination keeps all 51 in order", (t) => {
+  const { path, write, run } = createProject({ t });
+  const posts = Array.from({ length: 51 }, (_, i) => {
+    const date = new Date(Date.UTC(2024, 0, 1 + i)).toISOString();
+    const data = { title: "Post " + i, description: "Sample", date, tags: ["Java"] };
+    write("src/content/blog/release/p" + i + ".md", serializeMarkdown(data));
+    return "/blog/p" + i + "/";
+  }).reverse();
+  run("scripts/build.ts");
+  const read = (name) => readFileSync(path("dist/" + name), "utf8");
+  const parser = new XMLParser();
+  for (const feed of ["rss.xml", "blog/rss.xml", "tags/java/rss.xml"]) {
+    const { item } = parser.parse(read(feed)).rss.channel;
+    assert.deepEqual(
+      item.map(({ link }) => new URL(link).pathname),
+      posts.slice(0, 50),
+      feed,
+    );
+  }
+  const total = Math.ceil(posts.length / SITE.postsPerPage);
+  for (let page = 1; page <= total; page++) {
+    const html = read(page === 1 ? "blog/index.html" : "blog/page/" + page + "/index.html");
+    const links = [];
+    inspectHtml(html, "https://site.test", (attrs) => {
+      if (attrs.class === "post-card__image-link") links.push(attrs.href);
+    });
+    assert.deepEqual(links, posts.slice((page - 1) * SITE.postsPerPage, page * SITE.postsPerPage));
+  }
+  assert.ok(!existsSync(path("dist/blog/page/" + (total + 1) + "/index.html")));
+  run("scripts/check-dist.ts");
 });

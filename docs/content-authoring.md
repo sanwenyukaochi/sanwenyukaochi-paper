@@ -50,7 +50,8 @@ categories: [Tutorials]
 
 封面使用 `image: /images/blog/release/demo/cover.webp`，列表自动切换到 `/preview-images/`，正文用 `![图片说明](/images/blog/release/demo/cover.webp)`。
 
-- 将专属原图直接放在对应 `<slug>/` 下。多级 slug 使用相同层级的目录。兼容 `release/demo.png` 或与源文件同名的旧封面，例如 `release/2026-01-01-demo.png`。仅在文章已公开时生成这些文件。没有对应文章的专属图不会进入构建。新的共用图片放 `common/`，博客目录外的通用素材默认公开。
+- 专属原图直接放在 `release/<slug>/` 下。多级 slug 使用相同层级的目录。只有归属文章已公开，才生成大图和预览图。共享素材放在 `common/`，博客目录外的通用素材默认公开。
+- 旧封面可以直接放在 `release/` 下，文件名可用 slug 或 Markdown 文件名，例如 `demo.png`、`2026-01-01-demo.png`。如果一个文件同时匹配多篇文章，即使其中一篇还在预约中，图片命令和构建都会报 `Ambiguous image owner`。把图片移入对应文章的 `<slug>/` 目录，更新 `image` 和正文链接后再构建。
 - `npm run dev` 启动时生成本机预览，监听原图的新增、替换、移动和删除。草稿和预约图可直接预览。`npm run images:optimize` 只更新公开图，无需手动刷新草稿缓存。
 - JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。输出路径忽略大小写后不能重名。
 

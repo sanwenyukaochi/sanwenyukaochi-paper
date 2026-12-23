@@ -1,30 +1,11 @@
 import { glob, mkdir, readdir, stat, copyFile, unlink, rmdir } from "node:fs/promises";
-import { dirname, extname, join } from "node:path";
+import { dirname, join } from "node:path";
 import sharp from "sharp";
-import { entryPath } from "../src/lib/paths.ts";
+import { publicImageFilter } from "../src/lib/images.ts";
 import type { SourceEntry } from "../src/lib/schema.ts";
-import { publishedEntries } from "./articles.ts";
+import { readEntries } from "./articles.ts";
 
 const sizes = ["images", "preview-images"] as const;
-
-function publicOwners(entries: SourceEntry[]) {
-  const owners = new Set<string>();
-  for (const entry of entries) {
-    if (entry.collection !== "blog") continue;
-    // Dedicated folders follow the slug. Older flat covers use the dated source filename.
-    const slug = entryPath(entry).slice("/blog/".length, -1);
-    owners.add(slug + "/");
-    owners.add(slug);
-    owners.add(entry.id.slice("release/".length));
-  }
-  return (path: string) => {
-    if (!/^blog\//i.test(path)) return true;
-    if (!path.startsWith("blog/release/")) return false;
-    const name = path.slice("blog/release/".length);
-    const slash = name.lastIndexOf("/");
-    return owners.has(slash < 0 ? name.slice(0, -extname(name).length) : name.slice(0, slash + 1));
-  };
-}
 
 async function convert(source: string, target: string, preview: boolean) {
   const current = await stat(target).catch((error: NodeJS.ErrnoException) => {
@@ -38,29 +19,34 @@ async function convert(source: string, target: string, preview: boolean) {
   await image.webp({ quality: preview ? 80 : 82 }).toFile(target);
 }
 
-export async function optimizeImages(entries: SourceEntry[] | "dev") {
-  const local = entries === "dev";
-  const root = local ? ".astro" : "public";
-  const allowed = local ? undefined : publicOwners(entries);
-  const outputs = new Set<string>();
-  const jobs: (() => Promise<void>)[] = [];
-  const exclude = local ? [] : ["**/draft/**", "**/draft"];
+async function planImages(allow: "dev" | ((path: string) => boolean)) {
+  const outputs = new Map<string, { source: string; preview: boolean }>();
+  const exclude = allow === "dev" ? [] : ["**/draft/**", "**/draft"];
   for await (const file of glob("**/*", { cwd: "raw-images", exclude })) {
     const path = file.replaceAll("\\", "/");
     if (!/\.(jpe?g|png|webp|gif|svg)$/i.test(path)) continue;
-    if (allowed && (!allowed(path) || /(^|\/)draft\//i.test(path))) continue;
     const name = path.replace(/(?:\.md)?\.(jpe?g|png|webp)$/i, ".webp");
+    if (allow !== "dev" && !allow(name)) continue;
     for (const size of sizes) {
       const output = size + "/" + name;
       if (outputs.has(output)) throw Error("Image output collision: " + output);
-      outputs.add(output);
-      jobs.push(() =>
-        convert(join("raw-images", file), join(root, output), size === "preview-images"),
-      );
+      outputs.set(output, { source: join("raw-images", file), preview: size === "preview-images" });
     }
   }
-  const keys = new Set([...outputs].map((path) => path.normalize().toLowerCase()));
+  const keys = new Set([...outputs.keys()].map((path) => path.normalize().toLowerCase()));
   if (keys.size !== outputs.size) throw Error("Case-insensitive image output collision");
+  return { root: allow === "dev" ? ".astro" : "public", outputs };
+}
+
+export function publicImagePlan(entries: SourceEntry[], cutoff: Date) {
+  return planImages(publicImageFilter(entries, cutoff));
+}
+
+export async function previewImages() {
+  await optimizeImages(await planImages("dev"));
+}
+
+export async function optimizeImages({ root, outputs }: Awaited<ReturnType<typeof planImages>>) {
   for (const size of sizes) {
     const dir = join(root, size);
     await mkdir(dir, { recursive: true });
@@ -77,12 +63,17 @@ export async function optimizeImages(entries: SourceEntry[] | "dev") {
       if (!(await readdir(path)).length) await rmdir(path);
     }
   }
+  const jobs = [...outputs];
   for (let i = 0; i < jobs.length; i += 4)
-    await Promise.all(jobs.slice(i, i + 4).map((job) => job()));
-  return [...outputs].sort();
+    await Promise.all(
+      jobs
+        .slice(i, i + 4)
+        .map(([output, { source, preview }]) => convert(source, join(root, output), preview)),
+    );
 }
 
 if (import.meta.main) {
-  const outputs = await optimizeImages(publishedEntries(new Date()));
-  console.log("Public image outputs:", outputs.length);
+  const plan = await publicImagePlan(readEntries(), new Date());
+  await optimizeImages(plan);
+  console.log("Public image outputs:", plan.outputs.size);
 }

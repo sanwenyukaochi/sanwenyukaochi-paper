@@ -1,3 +1,4 @@
+import { builtinModules } from "node:module";
 import js from "@eslint/js";
 import globals from "globals";
 import ts from "typescript-eslint";
@@ -8,17 +9,31 @@ export default [
   ...ts.configs.recommended,
   ...astro.configs.recommended,
   {
-    files: ["src/lib/{paths,publication,schema,listings,environment}.ts"],
+    files: ["src/lib/**/*.ts"],
+    ignores: ["src/lib/content.ts", "src/lib/feeds.ts", "src/lib/site-mode.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: ["node:*", "astro:*", "**/scripts/*", "**/components/*", "**/pages/*"] },
+        {
+          paths: builtinModules.filter((name) => !name.startsWith("node:")),
+          patterns: [
+            "node:*",
+            "astro",
+            "astro:*",
+            "astro/**",
+            "@astrojs/**",
+            "**/scripts/**",
+            "**/components/**",
+            "**/layouts/**",
+            "**/pages/**",
+          ],
+        },
       ],
     },
   },
   { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
   {
-    files: ["src/**/*.js", "tests/**/*.ts", "scripts/visual.mjs"],
+    files: ["src/components/**/*.ts", "tests/**/*.spec.ts", "scripts/visual.mjs"],
     languageOptions: { globals: globals.browser },
   },
 ];

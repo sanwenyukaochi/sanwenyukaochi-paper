@@ -3,6 +3,7 @@ import { contentIndex, listings, loadContent, type ContentIndex, type Entry } fr
 import {
   assertUnique,
   entryPath,
+  firstPageAlias,
   redirects,
   routeParam,
   taxonomies,
@@ -30,7 +31,7 @@ export async function getStaticPaths() {
     ...listings(index).flatMap((list) => {
       const page = route(list.path, { kind: "listing", list });
       if (list.page !== 1) return [page];
-      return [page, route(list.base + "page/1/", { kind: "redirect", target: list.base })];
+      return [page, route(firstPageAlias(list.base), { kind: "redirect", target: list.base })];
     }),
     ...taxonomies.map((field) => route(taxonomyPath(field), { kind: "taxonomy", field })),
   ];
