@@ -31,7 +31,7 @@ npm run post:new -- "Spring Boot Auto Configuration"
 npm run verify
 ```
 
-依次运行 `npm run check`、`npm test`、`npm run build`。构建自动校验发布清单和实际文件。改动界面还需按照[测试手册](docs/testing.md)检查浏览器交互和视觉差异。
+依次运行 `npm run check`、`npm test`、`npm run build`。构建自动校验发布清单和实际文件。改动站名、导航、路由或界面后，接着运行 `npm run test:e2e`。它会同时检查实际站点和固定测试站。视觉差异的核对步骤见[测试手册](docs/testing.md)。
 
 | 任务 | 命令 |
 |---|---|

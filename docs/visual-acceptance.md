@@ -31,7 +31,7 @@ npm run test:fixtures
 npm run test:visual
 ```
 
-[固定样例](../tests/fixtures/reading-example.md)构建在隔离目录中，用 6 组 `fixture-*` 截图长期核对中文文章、表格、代码和目录，结果在 `test-results/fixtures/`。交互测试另覆盖无脚本、短横屏、断点和焦点。
+[固定样例](../tests/fixtures/reading-example.md)构建在隔离目录中，用 6 组 `fixture-*` 截图长期核对中文文章、表格、代码和目录，结果在 `test-results/fixtures/`。交互测试还在 10 个宽度下分别检查固定站与真实构建的首页和导航，覆盖 320px、640/641px 和 1279/1280px 等边界。无脚本、短横屏和焦点检查使用固定站。
 
 个人站截图比较首页、博客、按发布时间排序的最后一篇公开博客、About 和搜索弹窗，另加两个手机菜单。有文章时共 32 组，零篇文章时跳过详情截图。原图与坐标在 [tests/baselines/](../tests/baselines/)，本次结果在 `test-results/personal/results.json`。
 

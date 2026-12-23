@@ -16,6 +16,7 @@ import { previewPath } from "../../src/lib/routing/paths.ts";
 import { readMarkdown, serializeMarkdown } from "../../scripts/authoring/articles.ts";
 import { pages as pageData } from "../fixtures/pages.mjs";
 import { SITE, NAV_ITEMS, AI_FILES } from "../fixtures/site.ts";
+import { copyApplication } from "../helpers/project.mjs";
 import { compare } from "./visual.mjs";
 
 const revision = "bc18e0382c44fb286b26891a11746c353ed43f32";
@@ -57,14 +58,7 @@ function copyImage(path) {
 
 function prepareSites() {
   cpSync(reference + "/themes", hugo + "/themes", { recursive: true });
-  cpSync("src", astro + "/src", {
-    recursive: true,
-    filter: (path) =>
-      resolve(path) !== resolve("src/content") && resolve(path) !== resolve("src/config/site.ts"),
-  });
-  for (const file of ["astro.config.mjs", "scripts", "tsconfig.json", "package.json"]) {
-    cpSync(file, join(astro, file), { recursive: true });
-  }
+  copyApplication(astro);
   for (const path of [image, cover, preview]) copyImage(path);
   const config = readFileSync(reference + "/hugo.toml", "utf8").replace(
     /\[services.googleAnalytics\][\s\S]+?(?=\[taxonomies\])/,

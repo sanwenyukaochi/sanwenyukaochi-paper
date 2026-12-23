@@ -17,7 +17,11 @@ export function writePosts(write) {
   post("draft/forgot", { ...hidden, draft: false }, body);
   post("release/flagged", hidden, body);
   post("release/work in progress", hidden, body);
-  post("release/future", { ...hidden, draft: undefined, date: "2999-01-01" }, body);
+  post(
+    "release/future",
+    { ...hidden, draft: undefined, date: "2999-01-01", image: "/images/common/100%.webp" },
+    body,
+  );
   post(
     "release/2026-01-01-中文测试",
     {

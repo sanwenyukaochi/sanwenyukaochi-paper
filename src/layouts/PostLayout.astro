@@ -1,7 +1,8 @@
 ---
 import { render } from "astro:content";
-import type { Post, ContentIndex } from "../adapters/content";
-import { language } from "../lib/content/summary";
+import type { ComponentProps } from "astro/types";
+import type { Post } from "../adapters/content";
+import { language } from "../lib/content/metadata";
 import { relatedPosts } from "../lib/content/related";
 import ArticleHeader from "../components/content/ArticleHeader.astro";
 import Sidebar from "../components/blog/Sidebar.astro";
@@ -12,7 +13,7 @@ import Integrations from "../components/common/Integrations.astro";
 import BaseLayout from "./BaseLayout.astro";
 interface Props {
   post: Post;
-  index: ContentIndex;
+  index: ComponentProps<typeof Sidebar>["index"];
 }
 const { post, index } = Astro.props;
 const { data } = post;

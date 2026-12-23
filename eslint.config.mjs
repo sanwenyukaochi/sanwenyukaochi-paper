@@ -11,10 +11,14 @@ export default [
   {
     files: ["src/lib/**/*.ts", "src/config/**/*.ts"],
     rules: {
-      "no-restricted-globals": ["error", "process"],
+      "no-restricted-globals": ["error", { globals: ["process"], checkGlobalObject: true }],
       "no-restricted-syntax": [
         "error",
         { selector: "ImportExpression", message: "Use static imports in domain modules." },
+        {
+          selector: "TSImportType",
+          message: "Use a static import type so dependency checks apply.",
+        },
         {
           selector: "MetaProperty[meta.name='import']",
           message: "Pass environment values into domain functions.",
@@ -35,6 +39,9 @@ export default [
             "**/components/**",
             "**/layouts/**",
             "**/pages/**",
+            "**/styles/**",
+            "**/content.config.ts",
+            "**/content.config",
           ],
         },
       ],

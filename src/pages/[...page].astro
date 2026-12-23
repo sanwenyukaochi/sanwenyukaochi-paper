@@ -73,7 +73,7 @@ const heading = props.kind === "taxonomy" ? (props.field === "tags" ? "Tags" : "
     rss={props.list.base + "rss.xml"}
   >
     <section class="hero">
-      <p class="eyebrow">{props.list.eyebrow}</p>
+      <p class="eyebrow">{props.list.taxonomy ? "Tagged" : "Browse"}</p>
       <h1>{props.list.title}</h1>
     </section>
     <Listing items={props.list.items} {index} pagination={props.list} />

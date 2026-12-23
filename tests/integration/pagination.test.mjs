@@ -10,9 +10,10 @@ test("generated feeds keep the latest 50 posts and pagination keeps all 51 in or
   const { path, write, run, read } = createProject({ t });
   const posts = Array.from({ length: 51 }, (_, i) => {
     const date = new Date(Date.UTC(2024, 0, 1 + i)).toISOString();
-    const data = { title: "Post " + i, description: "Sample", date, tags: ["Java"] };
+    const slug = i === 0 ? "page/42" : "p" + i;
+    const data = { title: "Post " + i, description: "Sample", date, tags: ["Java"], slug };
     write("src/content/blog/release/p" + i + ".md", serializeMarkdown(data));
-    return "/blog/p" + i + "/";
+    return "/blog/" + slug + "/";
   }).reverse();
   write(
     "src/content/pages/special.md",

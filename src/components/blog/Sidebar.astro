@@ -3,7 +3,7 @@ import type { ContentIndex } from "../../adapters/content";
 import { entryPath, taxonomyPath } from "../../lib/routing/paths";
 import { formatDate } from "../../lib/publication/publication";
 interface Props {
-  index: ContentIndex;
+  index: Pick<ContentIndex, "posts" | "categories" | "tags">;
 }
 const { posts, categories, tags } = Astro.props.index;
 const recent = posts.slice(0, 5);

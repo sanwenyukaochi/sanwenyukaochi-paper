@@ -30,27 +30,27 @@ export function workspace(t, context = "production") {
   return { dir, path, write, run, cleanup };
 }
 
-export function createProject({ t, context } = {}) {
-  const project = workspace(t, context);
-  const excluded = new Set(
-    ["src/content", "src/config/site.ts", "public/images", "public/preview-images"].map((name) =>
-      resolve(name),
-    ),
-  );
-  for (const source of [
-    "src",
-    "scripts",
-    "package.json",
-    "tsconfig.json",
-    "astro.config.mjs",
-    "public",
-    "tests/helpers/commands",
-  ]) {
-    cpSync(source, project.path(source), {
+// Both fixture builds supply their own site identity, content and assets.
+export function copyApplication(dir) {
+  const excluded = new Set([resolve("src/content"), resolve("src/config/site.ts")]);
+  for (const source of ["src", "scripts", "package.json", "tsconfig.json", "astro.config.mjs"]) {
+    cpSync(source, resolve(dir, source), {
       recursive: true,
       filter: (name) => !excluded.has(resolve(name)),
     });
   }
+}
+
+export function createProject({ t, context } = {}) {
+  const project = workspace(t, context);
+  copyApplication(project.dir);
+  cpSync("public", project.path("public"), {
+    recursive: true,
+    filter: (name) =>
+      resolve(name) !== resolve("public/images") &&
+      resolve(name) !== resolve("public/preview-images"),
+  });
+  cpSync("tests/helpers/commands", project.path("tests/helpers/commands"), { recursive: true });
   cpSync("tests/fixtures/site.ts", project.path("src/config/site.ts"));
   for (const [name, data] of Object.entries(pages))
     project.write("src/content/pages/" + name + ".md", serializeMarkdown(data));

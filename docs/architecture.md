@@ -31,7 +31,8 @@ src/content/ → Astro 集合 → src/adapters/content.ts → 页面、列表、
 - [字段定义](../src/lib/content/schema.ts)由 Astro 集合与命令行共用。ID 来自相对文件路径，`slug` 决定本站地址，`canonical` 只标注原文。重复路径、保留路径冲突及无效跳转会阻止构建。
 - [生产构建](../scripts/build/build.ts)先固定 UTC 截止时刻。命令行只扫描博客 `release/`、栏目与培训，从[源文件](../scripts/authoring/articles.ts)独立生成预期清单。[图片归属](../src/lib/publication/images.ts)检查全部 `release/` 文章的 slug、旧封面文件名和显式封面引用。生成图片前确认归属唯一，并按同一时刻筛选可公开的文件。Astro 路由使用这个时刻筛选自己的集合。构建成功后写入内部清单，包含公开 URL、正文摘要值、站点来源、跳转、订阅和图片路径，不含草稿和正文。
 - [内容适配器](../src/adapters/content.ts)提供 `published` 和 `details`。只有 `astro dev` 的详情会额外包含草稿与未来条目。列表、相关推荐、标签、订阅和 AI 输出只接收 `published`。按 `date` 倒序、文件 ID 和集合名稳定排序。无日期条目排在有日期条目之后。
-- [列表规则](../src/lib/content/listings.ts)负责分类、标签、各栏目及分页。没有手写摘要的栏目和培训由[摘要提取器](../src/lib/content/summary.ts)提取约 150 个字符的纯文本。
+- [列表规则](../src/lib/content/listings.ts)提供列表条目、分类或标签类型和分页信息。[路由页面](../src/pages/%5B...page%5D.astro)据此选择 `Tagged` 或 `Browse`。侧栏只依赖文章、分类和标签。
+- [内容元数据](../src/lib/content/metadata.ts)优先使用手写的语言和摘要。缺省时按标题与正文中的汉字推断语言，并从渲染后的 HTML 提取约 150 个字符的纯文本摘要。
 - [分页规则](../src/lib/routing/pagination.ts)为每个实际存在的列表生成分页和 `page/1/` 别名。导航直接使用当前列表的根地址。站点地图按[发布计划](../scripts/build/publication-plan.ts)排除实际别名，保留恰好有相同后缀的普通页面。使用 `npm run build` 执行完整流程，单独运行 `astro build` 会跳过图片计划、站点地图和产物检查。
 - [开发集成](../scripts/images/preview.ts)监听 `raw-images/`，合并短时间内的事件并串行生成 `.astro/{images,preview-images}/`。开发请求优先读取本地缓存。生产构建只维护 `public/` 下的公开图。Vite 使用单独的开发缓存并忽略对照工作区和报告。
 - [站点模式](../src/adapters/site-mode.ts)控制索引、统计和评论。[页面元数据](../src/components/common/PageHead.astro)统一输出 Canonical、Open Graph、Twitter Card、语言和 JSON-LD。开发、普通本地构建及部署预览禁用索引和第三方集成，404 始终禁止索引。

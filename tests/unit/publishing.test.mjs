@@ -96,7 +96,12 @@ test("an unpublished filename does not need a public URL to reserve a cover", ()
     "/images/blog/release/DEMO.svg",
   ])
     assert.throws(() => allow(image)("blog/release/demo.svg"), /Ambiguous image owner/);
-  assert.ok(allow("https://cdn.test/images/blog/release/demo.svg")("blog/release/demo.svg"));
+  for (const image of [
+    "/images/common/100%.webp",
+    "/preview-images/common/nested/100%.webp",
+    "https://cdn.test/images/blog/release/demo.svg",
+  ])
+    assert.ok(allow(image)("blog/release/demo.svg"));
   assert.throws(() => entryPath(hidden), /Invalid slug/);
 });
 

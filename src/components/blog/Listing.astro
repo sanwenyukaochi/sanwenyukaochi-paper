@@ -1,12 +1,13 @@
 ---
-import type { ContentIndex, Entry } from "../../adapters/content";
+import type { ComponentProps } from "astro/types";
+import type { Entry } from "../../adapters/content";
 import PostCard from "./PostCard.astro";
 import Sidebar from "./Sidebar.astro";
 import Pagination from "./Pagination.astro";
 interface Props {
-  index: ContentIndex;
+  index: ComponentProps<typeof Sidebar>["index"];
   items: Entry[];
-  pagination?: { base: string; page: number; total: number };
+  pagination?: ComponentProps<typeof Pagination>;
 }
 const { index, items, pagination } = Astro.props;
 ---

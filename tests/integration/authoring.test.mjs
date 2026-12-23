@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SITE } from "../fixtures/site.ts";
-import { createProject, workspace } from "../helpers/project.mjs";
+import { copyApplication, createProject, workspace } from "../helpers/project.mjs";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { readMarkdown, serializeMarkdown } from "../../scripts/authoring/articles.ts";
@@ -37,6 +37,14 @@ test("clean checks Astro locks before removing unused directories", (t) => {
   rmSync(path(".astro/dev.json"));
   clean();
   assert.ok(!existsSync(path(".astro")));
+});
+
+test("application copies exclude personal inputs before adding fixtures", (t) => {
+  const { path, dir } = workspace(t);
+  copyApplication(dir);
+  assert.ok(existsSync(path("src/config/environment.ts")));
+  for (const privatePath of ["src/config/site.ts", "src/content", "public", "raw-images"])
+    assert.ok(!existsSync(path(privatePath)), privatePath);
 });
 
 test("the fixture site pins its own navigation, avatar and content", (t) => {

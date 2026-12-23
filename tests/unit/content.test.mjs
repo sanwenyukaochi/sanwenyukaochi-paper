@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { language, summary } from "../../src/lib/content/summary.ts";
+import { language, summary } from "../../src/lib/content/metadata.ts";
 import { relatedPosts } from "../../src/lib/content/related.ts";
 import { indexText, indexedMarkdownPaths } from "../../src/lib/output/llms.ts";
 import { markdown } from "../../src/lib/output/markdown.ts";

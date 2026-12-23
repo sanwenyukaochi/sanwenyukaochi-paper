@@ -51,7 +51,7 @@ export function listings<T extends SourceEntry>(index: ContentIndex<T>) {
     const paths = listingPaths(list.url, list.items.length);
     return paths.map((path, index) => ({
       title: list.name,
-      eyebrow: "field" in list ? "Tagged" : "Browse",
+      taxonomy: "field" in list ? list.field : undefined,
       base: list.url,
       path,
       page: index + 1,

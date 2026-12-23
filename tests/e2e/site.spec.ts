@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import type { PublicationPlan } from "../../scripts/build/publication-plan.ts";
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { NAV_ITEMS } from "../fixtures/site.ts";
+import { NAV_ITEMS, SITE } from "../../src/config/site.ts";
+import { NAV_ITEMS as fixtureNavigation } from "../fixtures/site.ts";
 import { articlePath } from "../helpers/fixture-site.mjs";
 import { serve, origin, viewports } from "../helpers/browser.mjs";
 
@@ -27,22 +28,23 @@ async function checkLayout(page: Page, path: string) {
   const response = await page.goto(origin + path);
   expect(response?.ok(), path).toBeTruthy();
   const problems = await page.evaluate(() => {
+    const issues: string[] = [];
     const brand = document.querySelector(".site-brand")!.getBoundingClientRect();
     const menu = document.querySelector("#site-navigation")!.getBoundingClientRect();
     if (menu.width && menu.left < brand.right && menu.top < brand.bottom)
-      return ["brand overlaps menu"];
+      issues.push("brand overlaps menu");
     const title = document.querySelector(".home-intro h1");
     if (title && title.clientHeight > parseFloat(getComputedStyle(title).lineHeight) + 1)
-      return ["wrapped wordmark"];
+      issues.push("wrapped wordmark");
     const elements = document.querySelectorAll(
       "h1, .post-card, .site-header__actions, .article, .site-footer, .home-intro__media, .sidebar-widget",
     );
-    return [...elements]
-      .filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1;
-      })
-      .map((el) => el.className || el.tagName);
+    for (const el of elements) {
+      const r = el.getBoundingClientRect();
+      if (r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)
+        issues.push(el.className || el.tagName);
+    }
+    return issues;
   });
   expect(problems, path).toEqual([]);
   if (path === articlePath) {
@@ -70,19 +72,48 @@ async function checkLayout(page: Page, path: string) {
   }
 }
 
-for (const [width, height] of [...viewports, [320, 640], [640, 800], [641, 800], [1279, 800]]) {
-  test("navigation and viewport " + width, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await checkLayout(page, "/");
-    const nav = page.locator("#site-navigation");
-    await expect(nav.locator("a")).toHaveCount(NAV_ITEMS.length);
-    if (width <= 640) {
-      await expect(nav).toBeHidden();
-      await page.getByLabel("Menu", { exact: true }).click();
-      await expect(nav).toBeVisible();
-      await page.locator("h1").click();
-      await expect(nav).toBeHidden();
+const screenSizes = [...viewports, [320, 640], [640, 800], [641, 800], [1279, 800]];
+
+async function checkHome(page: Page, width: number, height: number, links: typeof NAV_ITEMS) {
+  await page.setViewportSize({ width, height });
+  await checkLayout(page, "/");
+  const nav = page.locator("#site-navigation");
+  const actual = await nav.locator("a").evaluateAll((anchors) =>
+    anchors.map((anchor) => ({
+      label: anchor.textContent?.trim(),
+      href: anchor.getAttribute("href"),
+    })),
+  );
+  expect(actual).toEqual(links);
+  if (width <= 640) {
+    await expect(nav).toBeHidden();
+    await page.getByLabel("Menu", { exact: true }).click();
+    await expect(nav).toBeVisible();
+    await page.locator("h1").click();
+    await expect(nav).toBeHidden();
+  } else {
+    await expect(nav).toBeVisible();
+  }
+}
+
+test("real build homepage and navigation fit every breakpoint", async ({ browser }) => {
+  const page = await browser.newPage();
+  try {
+    await serve(page, "dist");
+    for (const [width, height] of screenSizes) {
+      await test.step("width " + width, async () => {
+        await checkHome(page, width, height, NAV_ITEMS);
+        await expect(page.locator(".home-intro h1")).toHaveText(SITE.title);
+      });
     }
+  } finally {
+    await page.close();
+  }
+});
+
+for (const [width, height] of screenSizes) {
+  test("navigation and viewport " + width, async ({ page }) => {
+    await checkHome(page, width, height, fixtureNavigation);
     const agents = page.getByRole("button", { name: "AI Agents" });
     await agents.click();
     await expect(page.getByRole("menuitem")).toHaveCount(2);
@@ -144,7 +175,9 @@ test("real build serves blog pagination and every published entry", async ({ bro
     await serve(page, "dist");
     const plan: PublicationPlan = JSON.parse(readFileSync(".astro/publication.json", "utf8"));
     const paths = [];
-    for (const route of plan.pages.filter((path) => /^\/blog\/(?:page\/\d+\/)?$/.test(path))) {
+    const details = new Set(plan.details.map(({ path }) => path));
+    for (const route of plan.pages) {
+      if (!route.startsWith("/blog/") || details.has(route)) continue;
       await page.goto(origin + route);
       await expect(page.locator("h1")).toHaveText("Blogs");
       paths.push(

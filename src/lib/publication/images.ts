@@ -18,6 +18,30 @@ function claim(owners: Owners, name: string, entry: ImageEntry) {
   owners.set(key, owners.has(key) && owners.get(key) !== entry ? null : entry);
 }
 
+function coverReference(entry: ImageEntry, origin: string) {
+  if (!entry.data.image) return;
+  try {
+    const url = new URL(entry.data.image, origin);
+    if (url.origin !== origin) return;
+
+    // Match the directory first. Shared filenames need no decoding for ownership.
+    const [, root, section, stage, ...file] = url.pathname.split(/\/|%2f/i);
+    if (
+      !file.length ||
+      !/^(?:preview-)?images$/i.test(decodeURIComponent(root)) ||
+      decodeURIComponent(section).toLowerCase() !== "blog" ||
+      decodeURIComponent(stage).toLowerCase() !== "release"
+    )
+      return;
+    return "blog/release/" + decodeURIComponent(file.join("/"));
+  } catch (cause) {
+    throw Error(
+      `Invalid cover URL in src/content/blog/${entry.id}.md. Check the URL and percent encoding.`,
+      { cause },
+    );
+  }
+}
+
 export function publicImageFilter(entries: readonly ImageEntry[], cutoff: Date, origin: string) {
   const folders: Owners = new Map();
   const covers: Owners = new Map();
@@ -30,13 +54,8 @@ export function publicImageFilter(entries: readonly ImageEntry[], cutoff: Date, 
     const source = entry.id.slice("release/".length);
     if (!slug.includes("/")) claim(covers, slug, entry);
     if (!source.includes("/")) claim(covers, source, entry);
-    if (!entry.data.image) continue;
-    const url = new URL(entry.data.image, origin);
-    if (url.origin !== origin) continue;
-    const match = decodeURIComponent(url.pathname).match(
-      /^\/(?:preview-)?images\/(blog\/release\/.+)$/i,
-    );
-    if (match) claim(references, match[1], entry);
+    const reference = coverReference(entry, origin);
+    if (reference) claim(references, reference, entry);
   }
 
   return (path: string) => {

@@ -2,7 +2,7 @@ import rss from "@astrojs/rss";
 import { SITE } from "../config/site.ts";
 import type { Entry } from "./content.ts";
 import { entryPath } from "../lib/routing/paths.ts";
-import { summary } from "../lib/content/summary.ts";
+import { summary } from "../lib/content/metadata.ts";
 export function feed(items: Entry[], site: URL, section?: string) {
   const lastBuild = items[0]?.data.date;
   return rss({

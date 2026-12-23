@@ -58,6 +58,8 @@ export async function checkRendering(t, read) {
       assert.ok(xml.includes("<link>https://site.test" + url + "</link>"));
       assert.ok(!xml.includes("/trainings/example/"));
     }
+    for (const term of ["tags/java", "categories/backend"])
+      assert.match(read(term + "/index.html"), /class="eyebrow">Tagged</);
     assert.match(read("trainings/index.html"), /<p>Read the course notes\.<\/p>/);
     assert.match(read("trainings/rss.xml"), /<description>Read the course notes\.<\/description>/);
   });
