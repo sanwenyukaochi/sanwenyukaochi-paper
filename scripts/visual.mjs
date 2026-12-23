@@ -1,8 +1,9 @@
 import { chromium } from "@playwright/test";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
+import sharp from "sharp";
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
-import { channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
+import { articlePath, channel, contextOptions, origin, serve, viewports } from "./browser.mjs";
 
 const selectors =
   ".site-header,.site-brand,header nav,.site-header__actions,main,h1,.post-card,.list-sidebar,.article-toc,.article__hero,.article table,.article pre,.alert,.box-shortcode,.book-card,.course-card,.pagination,.site-footer,.search-modal__dialog,.site-agents__menu";
@@ -30,8 +31,29 @@ async function capture(page, path, action) {
       return [x, y, width, height].map((n) => Math.round(n * 100) / 100);
     });
   }, selectors);
-  const png = await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" });
-  return { boxes, png };
+  return { boxes, png: await screenshot(page) };
+}
+
+async function screenshot(page) {
+  const options = { fullPage: true, animations: "disabled", caret: "hide" };
+  const { width, height } = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+  }));
+  // At DPR 1 Chrome can repeat the top of a long page after 16,384 pixels.
+  const maxHeight = 16384;
+  if (height <= maxHeight) return page.screenshot(options);
+
+  const tiles = [];
+  for (let y = 0; y < height; y += maxHeight) {
+    const clip = { x: 0, y, width, height: Math.min(maxHeight, height - y) };
+    const input = await page.screenshot({ ...options, clip });
+    tiles.push({ input, left: 0, top: y });
+  }
+  return sharp({ create: { width, height, channels: 3, background: "white" } })
+    .composite(tiles)
+    .png()
+    .toBuffer();
 }
 function diff(expected, actual, file) {
   const a = PNG.sync.read(expected.png),
@@ -115,7 +137,7 @@ if (import.meta.main)
     cases: [
       ["home", "/"],
       ["blog", "/blog/"],
-      ["post", "/blog/redis-stack-cluster-docker-compose/"],
+      ["post", articlePath],
       ["about", "/about/"],
       ["search", "/", "search"],
       ["mobile", "/", "menu"],

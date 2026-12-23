@@ -119,7 +119,7 @@ function writePosts(write) {
     "src/content/trainings/future.md",
     serializeMarkdown({ ...hidden, date: "2999-01-01", draft: false }),
   );
-  // The real tutorials page links to a post excluded from this isolated build.
+  // Keep the tutorial list independent of posts excluded from this build.
   write("src/content/pages/tutorials.md", serializeMarkdown({ title: "Tutorials" }));
 }
 

@@ -7,7 +7,7 @@
 | 项目 | 基准 |
 |---|---|
 | 参考版本 | [sivalabs-hugo · bc18e038](https://github.com/sivalabs/sivalabs-hugo/tree/bc18e0382c44fb286b26891a11746c353ed43f32) |
-| 本机环境 | macOS arm64，Node 24.24.0，Playwright 1.66.0，Chrome 159.0.8154.110 |
+| 本机环境 | macOS arm64，Node 24.24.0，Playwright 1.66.0，Chrome 159.0.8154.113 |
 | 浏览器 | en-US、UTC、浅色、DPR 1、禁用截图动画、隐藏光标 |
 | 视口（CSS px） | 1920×1080、1440×900、1280×800、768×1024、390×844、375×667 |
 
@@ -30,11 +30,11 @@ npm run test:e2e
 npm run test:visual
 ```
 
-交互测试覆盖导航、弹窗、键盘焦点、搜索目标、复制和布局。六个视口还会实际点击目录，检查目标标题与固定页眉的位置，以及正文表格的宽度和滚动方式。截图测试比较首页、博客、Redis 文章、About 和搜索弹窗，另加两个手机菜单，共 32 组。原图与坐标在 [tests/baselines/](../tests/baselines/)，本次结果在 `test-results/personal/results.json`。
+交互测试覆盖导航、弹窗、键盘焦点、搜索目标、复制和布局。六个视口还会实际点击目录，检查目标标题与固定页眉的位置，以及正文表格的宽度和滚动方式。截图测试比较首页、博客、六边形架构文章、About 和搜索弹窗，另加两个手机菜单，共 32 组。原图与坐标在 [tests/baselines/](../tests/baselines/)，本次结果在 `test-results/personal/results.json`。
 
 ## 如何判定
 
-[截图脚本](../scripts/visual.mjs)拦截外网请求，等待字体就绪和图片解码后截取全页。按每个页面和视口分别判定，查看本轮 `results.json` 中对应的 `id`，再核对 PNG 和可用的 `-diff.png`。
+[截图脚本](../scripts/visual.mjs)拦截外网请求，等待字体就绪和图片解码后截取全页。高度超过 16,384 像素的页面会分段截图再拼接，避免 Chrome 重复绘制页首。按每个页面和视口分别判定，查看本轮 `results.json` 中对应的 `id`，再核对 PNG 和可用的 `-diff.png`。
 
 | 检查 | 通过条件 |
 |---|---|

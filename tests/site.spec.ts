@@ -1,13 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { serve, origin, viewports } from "../scripts/browser.mjs";
+import { articlePath, serve, origin, viewports } from "../scripts/browser.mjs";
 
-const redisPost = "/blog/redis-stack-cluster-docker-compose/";
 const layoutPaths = [
   "/blog/",
   "/pages/",
-  redisPost,
   "/blog/agile-user-story-for-junior-developers/",
-  "/blog/hexagonal-architecture-order-service-module-boundary/",
+  articlePath,
   "/about/",
   "/blog/contact-me/",
   "/blog/privacy_policy/",
@@ -43,7 +41,7 @@ async function checkLayout(page: Page, path: string) {
       .map((el) => el.className || el.tagName);
   });
   expect(problems, path).toEqual([]);
-  if (path === redisPost) {
+  if (path === articlePath) {
     const link = page.locator(".article-toc a").first();
     await link.click();
     await expect(page.locator("h2:target")).toBeInViewport();
@@ -117,7 +115,7 @@ test("search by configured hostname, focus trap and escape", async ({ page }) =>
 
 test("article metadata, clipboard, RSS and privacy", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto(origin + redisPost);
+  await page.goto(origin + articlePath);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator('link[type="text/markdown"]')).toHaveCount(1);
   await expect(page.locator('script[src*="disqus"],script[src*="googletagmanager"]')).toHaveCount(
