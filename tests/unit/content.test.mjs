@@ -45,6 +45,14 @@ test("rendering resource Markdown preserves literal text and the link destinatio
   assert.equal(detail.value, " · " + book.description);
 });
 
+test("resource links preserve a backslash before a parenthesis in the URL fragment", async () => {
+  const book = { title: "Guide", url: "https://example.org/guide#p\\(1)" };
+  const body = markdownBody({ collection: "pages", data: { template: "books", books: [book] } });
+  const renderer = await createSatteriMarkdownProcessor({ syntaxHighlight: false });
+  const { code } = await renderer.render(body);
+  assert.ok(code.includes('<a href="https://example.org/guide#p%5C(1)">Guide</a>'), code);
+});
+
 test("manual metadata wins over inferred language and excerpts", () => {
   const entry = {
     data: { title: "Test" },
