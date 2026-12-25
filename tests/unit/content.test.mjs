@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createSatteriMarkdownProcessor } from "@astrojs/markdown-satteri";
+import { parseFragment } from "parse5";
 import { language, summary } from "../../src/lib/content/metadata.ts";
 import { relatedPosts } from "../../src/lib/content/related.ts";
 import { indexText, indexedMarkdownPaths } from "../../src/lib/output/llms.ts";
@@ -23,6 +25,24 @@ test("only the active resource list follows the original Markdown body", () => {
     entry.data.template = template;
     assert.equal(markdownBody(entry), entry.body);
   }
+});
+
+test("rendering resource Markdown preserves literal text and the link destination", async () => {
+  const book = {
+    title: "Book [2] ~10~ &copy;",
+    url: "https://example.org/C&amp;C(2).pdf?x=1&y=2",
+    description: "R&D &#169; ~~test~~",
+  };
+  const body = markdownBody({ collection: "pages", data: { template: "books", books: [book] } });
+  const renderer = await createSatteriMarkdownProcessor({ syntaxHighlight: false });
+  const { code } = await renderer.render(body);
+  const [list] = parseFragment(code.trim()).childNodes;
+  const item = list.childNodes.find((node) => node.tagName === "li");
+  const [link, detail] = item.childNodes;
+  assert.equal(link.tagName, "a");
+  assert.equal(link.attrs.find((attr) => attr.name === "href")?.value, book.url);
+  assert.equal(link.childNodes[0].value, book.title);
+  assert.equal(detail.value, " · " + book.description);
 });
 
 test("manual metadata wins over inferred language and excerpts", () => {

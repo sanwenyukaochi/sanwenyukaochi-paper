@@ -125,21 +125,42 @@ for (const [width, height] of screenSizes) {
   });
 }
 
-test("a single book shows its cover, title and reading link", async ({ page }) => {
+test("a single book keeps its cover and title visible on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(origin + "/books/");
   const [book] = pages.books.books;
   const card = page.locator(".book-card");
   await expect(card).toHaveCount(1);
   const link = card.getByRole("link", { name: book.title });
-  await expect(link).toHaveAttribute("href", book.url);
-  await expect(link).toHaveAttribute("target", "_blank");
   const cover = link.locator("img");
   await expect(cover).toHaveAttribute("src", book.image);
   await expect(cover).toBeVisible();
   await cover.evaluate((image: HTMLImageElement) => image.decode());
   await expect(link.getByRole("heading", { name: book.title })).toBeInViewport({ ratio: 1 });
 });
+
+for (const [path, items] of [
+  ["/books/", pages.books.books],
+  ["/courses/", pages.courses.courses],
+] as const) {
+  test("resource links open in new tabs on " + path, async ({ page, context }) => {
+    await page.goto(origin + path);
+    // New tabs receive a local response instead of fetching the external resource.
+    await context.route("**/*", (route) =>
+      route.fulfill({ contentType: "text/plain", body: "OK" }),
+    );
+    const cards = page.locator(".book-card, .course-card");
+    await expect(cards).toHaveCount(items.length);
+    for (const [index, item] of items.entries()) {
+      const link = cards.nth(index).getByRole("link", { name: item.title });
+      await expect(link).toHaveAttribute("href", item.url);
+      await expect(link).toHaveAttribute("target", "_blank");
+      const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+      await expect(popup).toHaveURL(item.url);
+      await popup.close();
+    }
+  });
+}
 
 test("search by configured hostname, focus trap and escape", async ({ page }) => {
   await page.goto(origin);

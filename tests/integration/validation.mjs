@@ -15,6 +15,11 @@ export async function checkValidation(t, { path, read, write, run }) {
       ],
       ["robots.txt", (s) => s.replace("Allow:", "Disallow:"), /robots.txt/],
       [
+        "courses/index.html",
+        (s) => s.replace(/<a\b([^>]*\bdata-resource-link\b[^>]*)>(.*?)<\/a>/s, "<div$1>$2</div>"),
+        /resource links/,
+      ],
+      [
         "books/index.html",
         (s) => s.replace('href="https://example.org/book"', ""),
         /resource links/,

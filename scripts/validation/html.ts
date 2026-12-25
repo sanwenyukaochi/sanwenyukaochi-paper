@@ -3,7 +3,7 @@ import { parse, type DefaultTreeAdapterTypes } from "parse5";
 export function inspectHtml(
   html: string,
   url: string,
-  inspectAttributes?: (attrs: Record<string, string>) => void,
+  inspectAttributes?: (attrs: Record<string, string>, tagName: string) => void,
 ) {
   const canonicals: string[] = [];
   const refresh: string[] = [];
@@ -12,7 +12,7 @@ export function inspectHtml(
   function visit(node: DefaultTreeAdapterTypes.Node) {
     if ("attrs" in node) {
       const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
-      inspectAttributes?.(attrs);
+      inspectAttributes?.(attrs, node.tagName);
       if (node.tagName === "link" && attrs.rel?.toLowerCase().split(/\s+/).includes("canonical"))
         canonicals.push(attrs.href);
       if (node.tagName === "meta") {

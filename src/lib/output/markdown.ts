@@ -3,7 +3,7 @@ import type { SourceEntry } from "../content/schema.ts";
 import { entryPath } from "../routing/paths.ts";
 
 function inlineText(value: string) {
-  return value.replace(/\s+/g, " ").replace(/[\\[\]*_`<>]/g, "\\$&");
+  return value.replace(/\s+/g, " ").replace(/[\\[\]*_`<>~]/g, "\\$&");
 }
 
 export function markdownBody(entry: SourceEntry) {
@@ -12,15 +12,17 @@ export function markdownBody(entry: SourceEntry) {
   if (!items?.length) return body;
 
   const list = items.map(({ title, url, lessons, description }) => {
-    const href = new URL(url).href.replace(/[()]/g, "\\$&");
+    const href = new URL(url).href.replace(/[\\()]/g, "\\$&");
     const link = "- [" + inlineText(title) + "](" + href + ")";
-    return [
+    const line = [
       link,
       lessons != null && inlineText(String(lessons)),
       description && inlineText(description),
     ]
       .filter(Boolean)
       .join(" · ");
+    // Preserve literal entities in text and URLs without escaping ordinary query separators.
+    return line.replace(/&(?=[a-zA-Z0-9#]+;)/g, "\\&");
   });
   return [body.trimEnd(), list.join("\n")].filter(Boolean).join("\n\n");
 }

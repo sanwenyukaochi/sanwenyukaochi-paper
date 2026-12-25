@@ -24,15 +24,16 @@ export function checkLinks(
   function inspectPage(file: string) {
     const detail = details.get(file);
     const expectedLinks = detail?.resourceLinks ?? [];
-    const resourceLinks: string[] = [];
+    const resourceLinks: (string | undefined)[] = [];
     const anchors = new Set<string>();
     ids.set(file, anchors);
     const { canonicals, noindex, refresh } = inspectHtml(
       read(file),
       origin + "/" + file,
-      (attrs) => {
+      (attrs, tagName) => {
         if (attrs.id) anchors.add(attrs.id);
-        if ("data-resource-link" in attrs) resourceLinks.push(attrs.href ?? "");
+        if ("data-resource-link" in attrs)
+          resourceLinks.push(tagName === "a" ? attrs.href : undefined);
         for (const url of [attrs.href, attrs.src, attrs.poster]) addLink(file, url);
         if (attrs.srcset && !attrs.srcset.includes("data:"))
           for (const source of attrs.srcset.split(","))
