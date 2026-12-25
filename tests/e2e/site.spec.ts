@@ -12,6 +12,7 @@ const layoutPaths = [
   "/pages/",
   articlePath,
   "/about/",
+  "/books/",
   "/blog/contact-me/",
   "/blog/privacy_policy/",
   "/courses/",
@@ -122,6 +123,12 @@ for (const [width, height] of screenSizes) {
     for (const path of layoutPaths) await checkLayout(page, path);
   });
 }
+
+test("a single book keeps its title visible below the cover on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(origin + "/books/");
+  await expect(page.locator(".book-card h2")).toBeInViewport();
+});
 
 test("search by configured hostname, focus trap and escape", async ({ page }) => {
   await page.goto(origin);

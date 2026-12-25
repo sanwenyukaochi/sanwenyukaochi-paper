@@ -92,6 +92,10 @@ categories: [Tutorials]
 
 书籍和课程分别使用 `books` 和 `courses` 数组。每项必填 `title` 和 `url`，可选 `image`、`description` 和 `lessons`。没有正文和资源时，书籍与课程页会显示空状态。
 
+在 [books.md](../src/content/pages/books.md) 的 `books` 列表末尾追加书目。封面原图放在 `raw-images/books/`，`image` 填对应的 `/images/books/文件名.webp`。点击书卡会在新标签页打开 `url`。
+
+使用 S3 托管 PDF 时，填写可长期访问的 HTTPS 地址，避免使用临时签名链接。只分享获准公开且不含个人信息的版本。发布前用无痕窗口打开链接，检查能否直接阅读。也可以填写出版社的介绍或试读页。
+
 ```yaml
 title: Courses
 template: courses
