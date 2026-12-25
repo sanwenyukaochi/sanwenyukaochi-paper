@@ -8,7 +8,19 @@ export const pages = {
   },
   conferences: { title: "Conferences" },
   contact: { title: "Contact Me", slug: "blog/contact-me" },
-  courses: { title: "Courses", template: "courses" },
+  courses: {
+    title: "Courses",
+    template: "courses",
+    courses: [
+      {
+        title: "Basics",
+        url: "https://example.org/start",
+        lessons: "3 lessons",
+        description: "Start here.",
+      },
+      { title: "Practice", url: "https://example.org/practice" },
+    ],
+  },
   privacy: { title: "Privacy", slug: "blog/privacy_policy" },
   projects: { title: "Projects" },
   support: { title: "Support", template: "support" },

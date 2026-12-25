@@ -42,11 +42,13 @@ categories: [Tutorials]
 
 只在 `raw-images/` 保存原图。`public/images/` 与 `public/preview-images/` 由脚本管理，失去对应原图的 WebP、GIF 和 SVG 会被清理。
 
-| 阶段 | 原图 | 文章中的 `image` 或正文路径 |
+| 用途 | 原图 | `image` 或正文路径 |
 |---|---|---|
 | 本地草稿 | `raw-images/blog/draft/demo/cover.png` | `/images/blog/draft/demo/cover.webp` |
 | 已发布或预约，`slug: demo` | `raw-images/blog/release/demo/cover.png` | `/images/blog/release/demo/cover.webp` |
 | 全站共享 | `raw-images/common/logo.png` | `/images/common/logo.webp` |
+| 书籍封面 | `raw-images/books/example.png` | `/images/books/example.webp` |
+| 课程封面 | `raw-images/courses/example.svg` | `/images/courses/example.svg` |
 
 封面使用 `image: /images/blog/release/demo/cover.webp`，列表自动切换到 `/preview-images/`，正文用 `![图片说明](/images/blog/release/demo/cover.webp)`。
 
@@ -90,9 +92,9 @@ categories: [Tutorials]
 
 编辑 [src/content/pages/](../src/content/pages/) 下的 Markdown。普通页面默认在根路径使用文件名。`template` 可选 `page`、`about`、`books`、`courses`、`support`。About 的正文单独维护。Videos 保留 `slug: blog/videos`。
 
-书籍和课程分别使用 `books` 和 `courses` 数组。每项必填 `title` 和 `url`，可选 `image`、`description` 和 `lessons`。没有正文和资源时，书籍与课程页会显示空状态。
+在 [books.md](../src/content/pages/books.md) 的 `books` 数组中添加书籍，在 [courses.md](../src/content/pages/courses.md) 的 `courses` 数组中添加课程。每项必填 `title` 和 `url`，可选 `image`、`description` 和 `lessons`。封面目录和输出扩展名见[图片管理](#图片管理)。
 
-在 [books.md](../src/content/pages/books.md) 的 `books` 列表末尾追加书目。封面原图放在 `raw-images/books/`，`image` 填对应的 `/images/books/文件名.webp`。点击书卡会在新标签页打开 `url`。
+页面按数组顺序显示卡片，点击后在新标签页打开 `url`。没有正文和资源时显示空状态。`/books.md`、`/courses.md` 和 `/llms-full.txt` 会自动在对应正文后列出标题、链接和已填写的课时与简介，正文里无需重复写清单。
 
 使用 S3 托管 PDF 时，填写可长期访问的 HTTPS 地址，避免使用临时签名链接。只分享获准公开且不含个人信息的版本。发布前用无痕窗口打开链接，检查能否直接阅读。也可以填写出版社的介绍或试读页。
 

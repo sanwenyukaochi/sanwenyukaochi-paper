@@ -5,6 +5,20 @@ import { redirects } from "../../src/lib/routing/paths.ts";
 
 export async function checkRendering(t, read) {
   const page = read("blog/中文测试/index.html");
+  await t.test("resource pages and the full corpus list the configured links in order", () => {
+    const corpus = read("llms-full.txt");
+    for (const [file, list] of [
+      ["books.md", "- [Example](https://example.org/book)"],
+      [
+        "courses.md",
+        "- [Basics](https://example.org/start) · 3 lessons · Start here.\n- [Practice](https://example.org/practice)",
+      ],
+    ]) {
+      const text = read(file);
+      assert.ok(text.endsWith("\n\n" + list + "\n"), file);
+      assert.ok(corpus.includes(text), file);
+    }
+  });
   await t.test("cards load the preview while article covers retain the full image", () => {
     assert.match(
       read("index.html"),

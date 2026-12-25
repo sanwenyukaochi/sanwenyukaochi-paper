@@ -14,6 +14,17 @@ export async function checkValidation(t, { path, read, write, run }) {
         /rss.xml mismatch/,
       ],
       ["robots.txt", (s) => s.replace("Allow:", "Disallow:"), /robots.txt/],
+      [
+        "books/index.html",
+        (s) => s.replace('href="https://example.org/book"', ""),
+        /resource links/,
+      ],
+      [
+        "courses/index.html",
+        (s) => s.replace("example.org/start", "example.org/wrong"),
+        /resource links/,
+      ],
+      ["books.md", (s) => s.replace("example.org/book", "example.org/wrong"), /Markdown body/],
       ["blog/中文测试.md", (s) => s.replace("Try", "Truncated"), /Markdown body/],
       ["llms-full.txt", (s) => s + "leak", /llms-full/],
       [

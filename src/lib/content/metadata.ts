@@ -1,4 +1,11 @@
 import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
+import type { SourceEntry } from "./schema.ts";
+
+export function pageResources(entry: SourceEntry) {
+  if (entry.collection !== "pages") return;
+  const kind = entry.data.template;
+  if (kind === "books" || kind === "courses") return { kind, items: entry.data[kind] } as const;
+}
 
 function plainText(node: DefaultTreeAdapterTypes.ChildNode): string {
   if ("value" in node) return node.value;

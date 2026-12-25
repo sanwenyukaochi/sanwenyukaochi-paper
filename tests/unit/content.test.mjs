@@ -3,7 +3,27 @@ import assert from "node:assert/strict";
 import { language, summary } from "../../src/lib/content/metadata.ts";
 import { relatedPosts } from "../../src/lib/content/related.ts";
 import { indexText, indexedMarkdownPaths } from "../../src/lib/output/llms.ts";
-import { markdown } from "../../src/lib/output/markdown.ts";
+import { markdown, markdownBody } from "../../src/lib/output/markdown.ts";
+
+test("only the active resource list follows the original Markdown body", () => {
+  const entry = {
+    collection: "pages",
+    body: "Read **first**.\n",
+    data: {
+      template: "books",
+      books: [{ title: "Book [2]", url: "https://example.org/a)b", description: "One\ntwo" }],
+      courses: [],
+    },
+  };
+  assert.equal(
+    markdownBody(entry),
+    "Read **first**.\n\n- [Book \\[2\\]](https://example.org/a\\)b) · One two",
+  );
+  for (const template of ["courses", "page"]) {
+    entry.data.template = template;
+    assert.equal(markdownBody(entry), entry.body);
+  }
+});
 
 test("manual metadata wins over inferred language and excerpts", () => {
   const entry = {

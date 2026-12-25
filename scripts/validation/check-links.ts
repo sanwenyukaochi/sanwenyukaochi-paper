@@ -11,7 +11,7 @@ export function checkLinks(
   const errors: string[] = [];
   const ids = new Map<string, Set<string>>();
   const links: { file: string; target: URL }[] = [];
-  const canonical = new Map(plan.details.map((d) => [outputPath(d.path), d.canonical]));
+  const details = new Map(plan.details.map((entry) => [outputPath(entry.path), entry]));
   const redirects = new Map(
     Object.entries(plan.aliases).map(([from, to]) => [outputPath(from), new URL(to, origin).href]),
   );
@@ -22,6 +22,9 @@ export function checkLinks(
   }
 
   function inspectPage(file: string) {
+    const detail = details.get(file);
+    const expectedLinks = detail?.resourceLinks ?? [];
+    const resourceLinks: string[] = [];
     const anchors = new Set<string>();
     ids.set(file, anchors);
     const { canonicals, noindex, refresh } = inspectHtml(
@@ -29,6 +32,7 @@ export function checkLinks(
       origin + "/" + file,
       (attrs) => {
         if (attrs.id) anchors.add(attrs.id);
+        if ("data-resource-link" in attrs) resourceLinks.push(attrs.href ?? "");
         for (const url of [attrs.href, attrs.src, attrs.poster]) addLink(file, url);
         if (attrs.srcset && !attrs.srcset.includes("data:"))
           for (const source of attrs.srcset.split(","))
@@ -38,15 +42,18 @@ export function checkLinks(
           errors.push("Invalid search host: " + file);
       },
     );
+    if (
+      resourceLinks.length !== expectedLinks.length ||
+      resourceLinks.some((url, i) => url !== expectedLinks[i])
+    )
+      errors.push("Unexpected resource links: " + file);
     const redirect = redirects.get(file);
     if (noindex !== (!plan.production || Boolean(redirect) || file === "404.html"))
       errors.push("Unexpected indexing policy: " + file);
     if (refresh.length !== (redirect ? 1 : 0) || refresh[0] !== redirect)
       errors.push("Unexpected redirect: " + file);
     const expected =
-      redirect ??
-      canonical.get(file) ??
-      new URL("/" + file.replace(/index\.html$/, ""), origin).href;
+      redirect ?? detail?.canonical ?? new URL("/" + file.replace(/index\.html$/, ""), origin).href;
     if (canonicals.length !== 1 || canonicals[0] !== expected)
       errors.push("Unexpected canonical: " + file + " (expected " + expected + ")");
   }

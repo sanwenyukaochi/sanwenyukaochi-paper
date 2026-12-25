@@ -4,6 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { NAV_ITEMS, SITE } from "../../src/config/site.ts";
 import { NAV_ITEMS as fixtureNavigation } from "../fixtures/site.ts";
+import { pages } from "../fixtures/pages.mjs";
 import { articlePath } from "../helpers/fixture-site.mjs";
 import { serve, origin, viewports } from "../helpers/browser.mjs";
 
@@ -124,10 +125,20 @@ for (const [width, height] of screenSizes) {
   });
 }
 
-test("a single book keeps its title visible below the cover on desktop", async ({ page }) => {
+test("a single book shows its cover, title and reading link", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(origin + "/books/");
-  await expect(page.locator(".book-card h2")).toBeInViewport();
+  const [book] = pages.books.books;
+  const card = page.locator(".book-card");
+  await expect(card).toHaveCount(1);
+  const link = card.getByRole("link", { name: book.title });
+  await expect(link).toHaveAttribute("href", book.url);
+  await expect(link).toHaveAttribute("target", "_blank");
+  const cover = link.locator("img");
+  await expect(cover).toHaveAttribute("src", book.image);
+  await expect(cover).toBeVisible();
+  await cover.evaluate((image: HTMLImageElement) => image.decode());
+  await expect(link.getByRole("heading", { name: book.title })).toBeInViewport({ ratio: 1 });
 });
 
 test("search by configured hostname, focus trap and escape", async ({ page }) => {

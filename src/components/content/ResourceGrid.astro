@@ -15,7 +15,7 @@ const prefix = kind === "books" ? "book" : "course";
   <div class={prefix + "-grid"}>
     {items.map((item) => (
       <article class={prefix + "-card"}>
-        <a href={item.url} target="_blank" rel="noopener noreferrer">
+        <a data-resource-link href={item.url} target="_blank" rel="noopener noreferrer">
           {item.image && <img src={item.image} alt="" loading="lazy" />}
           <div class={prefix + "-card__body"}>
             {item.lessons && <p class="course-card__meta">{item.lessons}</p>}
