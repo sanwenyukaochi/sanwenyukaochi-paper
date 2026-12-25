@@ -18,7 +18,12 @@ export const pages = {
         lessons: "3 lessons",
         description: "Start here.",
       },
-      { title: "Practice", url: "https://example.org/practice" },
+      {
+        title: "Practice",
+        url: "https://example.org/practice",
+        lessons: 0,
+        description: "See https://example.org/~team/java_examples",
+      },
     ],
   },
   privacy: { title: "Privacy", slug: "blog/privacy_policy" },

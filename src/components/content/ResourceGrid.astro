@@ -18,7 +18,7 @@ const prefix = kind === "books" ? "book" : "course";
         <a data-resource-link href={item.url} target="_blank" rel="noopener noreferrer">
           {item.image && <img src={item.image} alt="" loading="lazy" />}
           <div class={prefix + "-card__body"}>
-            {item.lessons && <p class="course-card__meta">{item.lessons}</p>}
+            {item.lessons != null && <p class="course-card__meta">{item.lessons}</p>}
             <h2>{item.title}</h2>
             {item.description && <p>{item.description}</p>}
           </div>

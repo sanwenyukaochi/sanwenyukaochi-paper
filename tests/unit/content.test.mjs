@@ -27,22 +27,45 @@ test("only the active resource list follows the original Markdown body", () => {
   }
 });
 
+async function renderBookItem(book) {
+  const body = markdownBody({ collection: "pages", data: { template: "books", books: [book] } });
+  const renderer = await createSatteriMarkdownProcessor({ syntaxHighlight: false });
+  const { code } = await renderer.render(body);
+  const [list] = parseFragment(code.trim()).childNodes;
+  return list.childNodes.find((node) => node.tagName === "li");
+}
+
 test("rendering resource Markdown preserves literal text and the link destination", async () => {
   const book = {
     title: "Book [2] ~10~ &copy;",
     url: "https://example.org/C&amp;C(2).pdf?x=1&y=2",
     description: "R&D &#169; ~~test~~",
   };
-  const body = markdownBody({ collection: "pages", data: { template: "books", books: [book] } });
-  const renderer = await createSatteriMarkdownProcessor({ syntaxHighlight: false });
-  const { code } = await renderer.render(body);
-  const [list] = parseFragment(code.trim()).childNodes;
-  const item = list.childNodes.find((node) => node.tagName === "li");
+  const item = await renderBookItem(book);
   const [link, detail] = item.childNodes;
   assert.equal(link.tagName, "a");
   assert.equal(link.attrs.find((attr) => attr.name === "href")?.value, book.url);
   assert.equal(link.childNodes[0].value, book.title);
   assert.equal(detail.value, " · " + book.description);
+});
+
+test("autolinks in resource descriptions preserve underscores and tildes", async () => {
+  const source = "https://example.org/~team/java_examples";
+  const mirror = "www.example.org/book_v2";
+  const item = await renderBookItem({
+    title: "Guide",
+    url: "https://example.org/guide",
+    description: source + " or " + mirror,
+  });
+  const [, ...links] = item.childNodes.filter((node) => node.tagName === "a");
+  assert.deepEqual(
+    links.map((link) => link.attrs.find((attr) => attr.name === "href")?.value),
+    [source, "http://" + mirror],
+  );
+  assert.deepEqual(
+    links.map((link) => link.childNodes[0].value),
+    [source, mirror],
+  );
 });
 
 test("resource links preserve a backslash before a parenthesis in the URL fragment", async () => {

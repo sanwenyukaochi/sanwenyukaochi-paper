@@ -11,13 +11,20 @@ export async function checkRendering(t, read) {
       ["books.md", "- [Example](https://example.org/book)"],
       [
         "courses.md",
-        "- [Basics](https://example.org/start) · 3 lessons · Start here.\n- [Practice](https://example.org/practice)",
+        "- [Basics](https://example.org/start) · 3 lessons · Start here.\n" +
+          "- [Practice](https://example.org/practice) · 0 · See https://example.org/~team/java_examples",
       ],
     ]) {
       const text = read(file);
       assert.ok(text.endsWith("\n\n" + list + "\n"), file);
       assert.ok(corpus.includes(text), file);
     }
+  });
+  await t.test("zero lessons render as course metadata", () => {
+    assert.match(
+      read("courses/index.html"),
+      /<p class="course-card__meta">0<\/p>\s*<h2>Practice<\/h2>/,
+    );
   });
   await t.test("cards load the preview while article covers retain the full image", () => {
     assert.match(
