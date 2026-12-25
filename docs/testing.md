@@ -17,7 +17,8 @@
 - `npm run check` 执行 Astro 严格类型检查、ESLint 和 Prettier。`npm run lint`、`npm run format:check` 可单独定位问题。`npm run format` 会写入格式化结果。
 - [单元测试](../tests/unit/)直接使用 Node 验证发布、路由、内容、索引与 HTML 指令。[工程规范测试](../tests/unit/engineering.test.mjs)检查领域与配置模块的依赖边界，以及预约工作流的定时和手动入口、完整触发条件、钩子变量及 POST 请求。只查规则可运行 `node --test "tests/unit/*.test.mjs"`。
 - [集成测试](../tests/integration/)按写作、图片、分页和构建分组。执行 `node --test "tests/integration/*.test.mjs"` 可单独复查。渲染、部署和校验场景共享一次隔离构建。需要模拟时钟或网络的命令从 [tests/helpers/commands/](../tests/helpers/commands/) 在独立进程中运行。
-- 资源测试使用 Satteri 渲染生成的 Markdown，核对标题、简介及链接，检查简介中含下划线和波浪号的网址能否保留显示文本和跳转地址。集成测试检查单页和全文的资源顺序、原始网址及零课时，并确认卡片用课时标签展示 `0`。
+- 资源测试使用 Satteri 渲染生成的 Markdown，分别核对链接文字、目标和周围的标点。覆盖数组查询参数、末尾的下划线与波浪号、`www.` 地址和中文标点。主机名、路径占位符及通配符模板须保留原文，不能生成链接、强调或删除线。
+- 隔离构建检查单页 Markdown 和 `llms-full.txt` 中的资源顺序、自动链接及零课时，并确认 HTML 卡片用课时标签展示 `0`。
 - 链接校验测试在隔离构建中删除或改写链接、把 `<a>` 换成保留原属性的 `<div>`，确认校验器会报错。
 - 运行 `npm run test:e2e -- --grep "a single book|resource links open"` 可单独检查书卡封面和标题，并逐个点击[固定栏目样例](../tests/fixtures/pages.mjs)中的书籍和课程链接，核对新标签页的地址。外部请求由本地响应替代。
 - [测试工作区](../tests/helpers/project.mjs)的 `copyApplication` 供固定测试站与 Hugo 对照中的 Astro 站共用。复制应用代码时排除个人配置和内容集合，两站分别准备资源。固定测试站使用[固定配置](../tests/fixtures/site.ts)和[栏目样本](../tests/fixtures/pages.mjs)，在 `.reference/` 中生成独立站点。复制公共静态资源时排除两种生成图片。[构建测试](../tests/integration/build.test.mjs)另写入测试文章，验证预约边界、草稿、封面冲突、SEO 和正文渲染。[分页测试](../tests/integration/pagination.test.mjs)用 51 篇文章逐页核对列表，并检查全站、博客和标签 RSS 的最新 50 条。通过篡改产物确认校验器会拒绝错误输出。

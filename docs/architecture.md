@@ -62,4 +62,6 @@ src/content/ → Astro 集合 → src/adapters/content.ts → 页面、列表、
 
 [构建检查](../scripts/validation/check-dist.ts)将清单与实际 HTML、Markdown、图片、订阅和站点地图双向比对。书籍和课程由 [pageResources](../src/lib/content/metadata.ts) 按栏目模板选择，供 HTML、Markdown 和发布计划共用。Markdown 正文摘要值覆盖原文和资源列表，全文按索引顺序与单页逐一核对。
 
+[Markdown 输出](../src/lib/output/markdown.ts)负责识别课时和简介中的网址，区分链接与普通文本。完整网址使用 `<https://…>` 明确边界，`www.` 地址与卡片共用带标题的链接格式。渲染器仍可能把带占位符的路径自动识别成链接，因此导出时会在这类模板的前缀中插入空注释，保留阅读时的原文。
+
 [链接检查](../scripts/validation/check-links.ts)和[上线检查](../scripts/deployment/check-live.ts)共用 [HTML 解析](../scripts/validation/html.ts)，核对 Canonical、索引策略与精确跳转目标。构建时检查每个标有 `data-resource-link` 的元素是否为带 `href` 的 `<a>`，再按发布计划核对数量、顺序和地址，不访问外站。构建还会核对站内链接、锚点、页面归属、搜索域名及 [Web App 清单](../public/site.webmanifest)。`npm run check:dist` 复查同一份构建，修改源码或到达预约时间后需重新构建。

@@ -98,7 +98,11 @@ categories: [Tutorials]
 
 标题和简介按纯文本填写。`lessons` 可以填文字或数字，填 `0` 会在卡片和 Markdown 中显示零课时，不显示课时就省略该字段。
 
-`url` 填原始地址，比如查询参数写成 `?x=1&y=2`。简介中也可以直接写网址，例如 `https://example.org/~team/java_examples`。生成 Markdown 时会保留网址中的下划线和波浪号，普通文本中的特殊字符由站点转义。
+`url` 填卡片的目标地址，查询参数按原样写成 `?x=1&y=2`。课时和简介中的网址也直接填写，无需手动转义或添加 Markdown 链接标记。
+
+- 例如 `示例见 https://example.org/topics?tags[]=java_examples，另见 https://example.org/~v2~。`，导出的 Markdown 会保留数组参数、下划线和波浪号，将中文逗号和句号留在链接外。
+- 完整的 HTTP 和 HTTPS 地址使用 Markdown 自动链接。`www.example.org/book_v2` 保留原显示文字，目标默认为 HTTP。网址本身含中文标点时请用百分号编码。
+- `https://{host}/_index_/v1`、`https://*.example.org/~dev~/v2` 等地址模板按普通文本显示。卡片仍只跳转到 `url`。
 
 使用 S3 托管 PDF 时，填写可长期访问的 HTTPS 地址，避免使用临时签名链接。只分享获准公开且不含个人信息的版本。发布前用无痕窗口打开链接，检查能否直接阅读。也可以填写出版社的介绍或试读页。
 

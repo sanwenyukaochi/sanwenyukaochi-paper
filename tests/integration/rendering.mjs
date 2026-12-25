@@ -12,7 +12,7 @@ export async function checkRendering(t, read) {
       [
         "courses.md",
         "- [Basics](https://example.org/start) · 3 lessons · Start here.\n" +
-          "- [Practice](https://example.org/practice) · 0 · See https://example.org/~team/java_examples",
+          "- [Practice](https://example.org/practice) · 0 · See <https://example.org/~team/java_examples>",
       ],
     ]) {
       const text = read(file);

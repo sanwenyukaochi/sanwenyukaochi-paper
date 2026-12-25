@@ -55,7 +55,7 @@ test("autolinks in resource descriptions preserve underscores and tildes", async
   const item = await renderBookItem({
     title: "Guide",
     url: "https://example.org/guide",
-    description: source + " or " + mirror,
+    description: "(" + source + ") or [" + mirror + "].",
   });
   const [, ...links] = item.childNodes.filter((node) => node.tagName === "a");
   assert.deepEqual(
@@ -66,6 +66,42 @@ test("autolinks in resource descriptions preserve underscores and tildes", async
     links.map((link) => link.childNodes[0].value),
     [source, mirror],
   );
+});
+
+test("resource URLs preserve query arrays and final underscores or tildes before punctuation", async () => {
+  const query = "https://example.org/topics?tags[]=java_examples&lang=zh";
+  const item = await renderBookItem({
+    title: "Guide",
+    url: "https://example.org/guide",
+    lessons: "参考 " + query,
+    description: "见 https://example.org/__init__，或 https://example.org/~v2~。",
+  });
+  const [, ...details] = item.childNodes;
+  assert.deepEqual(
+    details.map((node) =>
+      node.tagName === "a"
+        ? [node.childNodes[0].value, node.attrs.find((attr) => attr.name === "href")?.value]
+        : node.value,
+    ),
+    [
+      " · 参考 ",
+      [query, "https://example.org/topics?tags%5B%5D=java_examples&lang=zh"],
+      " · 见 ",
+      ["https://example.org/__init__", "https://example.org/__init__"],
+      "，或 ",
+      ["https://example.org/~v2~", "https://example.org/~v2~"],
+      "。",
+    ],
+  );
+});
+
+test("resource URL templates stay literal without links or Markdown formatting", async () => {
+  const description =
+    "模板 https://{host}/_index_/v1、https://*.example.org/~dev~/v2 和 https://example.org/{id}/_index_";
+  const item = await renderBookItem({ title: "Guide", url: "https://example.org", description });
+  const [, ...details] = item.childNodes;
+  assert.ok(details.every((node) => !node.tagName));
+  assert.equal(details.map((node) => node.value).join(""), " · " + description);
 });
 
 test("resource links preserve a backslash before a parenthesis in the URL fragment", async () => {
