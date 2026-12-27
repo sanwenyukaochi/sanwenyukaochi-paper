@@ -17,7 +17,9 @@
 - `npm run check` 执行 Astro 严格类型检查、ESLint 和 Prettier。`npm run lint`、`npm run format:check` 可单独定位问题。`npm run format` 会写入格式化结果。
 - [单元测试](../tests/unit/)直接使用 Node 验证发布、路由、内容、索引与 HTML 指令。[工程规范测试](../tests/unit/engineering.test.mjs)检查领域与配置模块的依赖边界，以及预约工作流的定时和手动入口、完整触发条件、钩子变量及 POST 请求。只查规则可运行 `node --test "tests/unit/*.test.mjs"`。
 - [集成测试](../tests/integration/)按写作、图片、分页和构建分组。执行 `node --test "tests/integration/*.test.mjs"` 可单独复查。渲染、部署和校验场景共享一次隔离构建。需要模拟时钟或网络的命令从 [tests/helpers/commands/](../tests/helpers/commands/) 在独立进程中运行。
-- 资源测试使用 Satteri 渲染生成的 Markdown，分别核对链接文字、目标和周围的标点。覆盖数组查询参数、末尾的下划线与波浪号、`www.` 地址和中文标点。主机名、路径占位符及通配符模板须保留原文，不能生成链接、强调或删除线。
+- [资源测试](../tests/unit/content.test.mjs)使用 Satteri 渲染 Markdown，分别核对元素类型、链接文字、实际目标和两侧标点。用路径中间的右括号、带单引号的查询值、外层引号及百分号编码检查[网址边界](content-authoring.md#课时和简介中的地址)。紧跟感叹号的 `www.` 地址仍须生成链接。
+- 邮箱名以 `+`、`-` 开头或邮箱名、子域名含 `www.` 时，核对完整的 `mailto:` 目标。网址参数中的邮箱须保留在网址内。路径、SSH 地址和带作用域的包名（如 `@types/node@24.x`）中的片段不得单独成链。单独的 `www.` 和含占位符或通配主机名的模板应显示为普通文本。
+- 包版本的纯文本断言覆盖 `npm@11`、`astro@7.2.0` 这类数字版本。独立的 `react@18.x` 等通配版本可能被识别为邮箱，不在这项保证范围内。
 - 隔离构建检查单页 Markdown 和 `llms-full.txt` 中的资源顺序、自动链接及零课时，并确认 HTML 卡片用课时标签展示 `0`。
 - 链接校验测试在隔离构建中删除或改写链接、把 `<a>` 换成保留原属性的 `<div>`，确认校验器会报错。
 - 运行 `npm run test:e2e -- --grep "a single book|resource links open"` 可单独检查书卡封面和标题，并逐个点击[固定栏目样例](../tests/fixtures/pages.mjs)中的书籍和课程链接，核对新标签页的地址。外部请求由本地响应替代。

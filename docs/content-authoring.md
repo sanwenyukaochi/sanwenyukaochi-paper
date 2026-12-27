@@ -98,11 +98,25 @@ categories: [Tutorials]
 
 标题和简介按纯文本填写。`lessons` 可以填文字或数字，填 `0` 会在卡片和 Markdown 中显示零课时，不显示课时就省略该字段。
 
-`url` 填卡片的目标地址，查询参数按原样写成 `?x=1&y=2`。课时和简介中的网址也直接填写，无需手动转义或添加 Markdown 链接标记。
+`url` 填卡片的完整 HTTP 或 HTTPS 目标地址，查询参数按原样写成 `?x=1&y=2`。HTML 卡片只跳转到这个地址。
 
-- 例如 `示例见 https://example.org/topics?tags[]=java_examples，另见 https://example.org/~v2~。`，导出的 Markdown 会保留数组参数、下划线和波浪号，将中文逗号和句号留在链接外。
-- 完整的 HTTP 和 HTTPS 地址使用 Markdown 自动链接。`www.example.org/book_v2` 保留原显示文字，目标默认为 HTTP。网址本身含中文标点时请用百分号编码。
-- `https://{host}/_index_/v1`、`https://*.example.org/~dev~/v2` 等地址模板按普通文本显示。卡片仍只跳转到 `url`。
+### 课时和简介中的地址
+
+在 `lessons` 和 `description` 中直接填写纯文本。单页 Markdown 和 `llms-full.txt` 会自动标记以下地址，无需手写 Markdown 链接。
+
+建议用空格隔开地址和正文。中文逗号、句号、分号和全角圆括号可以紧贴网址，例如 `见（https://example.org/guide）`。遇到直角引号、破折号或省略号时，请在标点和网址之间留空格，例如 `「 https://example.org/guide 」`，以免标点被当作网址的一部分。
+
+| 写法 | 导出效果 |
+|---|---|
+| `https://example.org/a)b.pdf`、`www.example.org/book--v2` | 保留路径中的右括号和连续短横线。支持 HTTP、HTTPS 和以 `www.` 开头的网址，后者默认使用 HTTP |
+| `(参考 https://example.org/a_(b))` | 保留路径中配对的括号，末尾多出的右括号留在链接外。方括号同理，数组参数 `tags[]` 会保留 |
+| `https://example.org/?q='java'` | 保留查询值两侧的单引号。用单引号紧贴整个网址时，只移除链接外层的一对引号，正文仍显示引号 |
+| `www.editor@example.org`、`contact@docs.www.example.org` | 整个邮箱生成邮件链接，保留邮箱名开头的 `+` 和 `-`。支持常见 ASCII 邮箱、加号标签和 Punycode 域名 |
+| `https://{user}@www.example.org/api`、`https://*.example.org/{id}` | 带花括号占位符或通配主机名的模板按普通文本显示，内部片段不会变成链接 |
+
+**有歧义的字符请用百分号编码。** 网址末尾的英文标点 `.,!?;:` 和未配对的右括号会留在链接外。如果路径确实以 `)` 结束，请写成 `%29`。同理，右方括号可写作 `%5D`，单引号可写作 `%27`，空格写作 `%20`。其他协议、带引号的邮箱名和非 ASCII 邮箱名不在自动识别范围内。
+
+### 栏目示例
 
 使用 S3 托管 PDF 时，填写可长期访问的 HTTPS 地址，避免使用临时签名链接。只分享获准公开且不含个人信息的版本。发布前用无痕窗口打开链接，检查能否直接阅读。也可以填写出版社的介绍或试读页。
 

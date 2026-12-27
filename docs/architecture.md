@@ -62,6 +62,12 @@ src/content/ → Astro 集合 → src/adapters/content.ts → 页面、列表、
 
 [构建检查](../scripts/validation/check-dist.ts)将清单与实际 HTML、Markdown、图片、订阅和站点地图双向比对。书籍和课程由 [pageResources](../src/lib/content/metadata.ts) 按栏目模板选择，供 HTML、Markdown 和发布计划共用。Markdown 正文摘要值覆盖原文和资源列表，全文按索引顺序与单页逐一核对。
 
-[Markdown 输出](../src/lib/output/markdown.ts)负责识别课时和简介中的网址，区分链接与普通文本。完整网址使用 `<https://…>` 明确边界，`www.` 地址与卡片共用带标题的链接格式。渲染器仍可能把带占位符的路径自动识别成链接，因此导出时会在这类模板的前缀中插入空注释，保留阅读时的原文。
+课时和简介中的地址解析规则已于 2026-12-27 冻结，支持范围见[写作手册](content-authoring.md#课时和简介中的地址)和[回归用例](../tests/unit/content.test.mjs)。
+
+[Markdown 输出](../src/lib/output/markdown.ts)优先识别完整邮箱，避免将其中的 `www.` 当作裸网址。网址内部的邮箱仍属于网址。先识别整个候选地址，再确定末尾标点和外层引号的归属，保留路径及查询参数中的字符。邮箱和完整网址使用 Markdown 自动链接，裸 `www.` 地址与卡片共用带标题的链接格式。
+
+邮箱和裸 `www.` 网址共用路径边界判断。紧跟 `/` 或 `\` 的片段按普通文本输出，避免在文件路径、SSH 地址或带作用域的包名中生成局部链接。两者保留各自的标点规则，例如 `关注!www.example.org/books` 中的网址仍可点击。显式带有 HTTP 或 HTTPS 协议的网址沿用完整网址规则。
+
+普通文本按 Markdown 语法转义。对于地址模板和路径中容易误识别的片段，导出时会在网址前缀或 `@` 后插入空注释 `<!---->`，阻止 Markdown 渲染器再次生成链接。直接查看或复制单页 Markdown 和 `llms-full.txt` 的源文时会看到这些注释，渲染后显示原文。HTML 卡片的目标仍由 `url` 字段决定。
 
 [链接检查](../scripts/validation/check-links.ts)和[上线检查](../scripts/deployment/check-live.ts)共用 [HTML 解析](../scripts/validation/html.ts)，核对 Canonical、索引策略与精确跳转目标。构建时检查每个标有 `data-resource-link` 的元素是否为带 `href` 的 `<a>`，再按发布计划核对数量、顺序和地址，不访问外站。构建还会核对站内链接、锚点、页面归属、搜索域名及 [Web App 清单](../public/site.webmanifest)。`npm run check:dist` 复查同一份构建，修改源码或到达预约时间后需重新构建。

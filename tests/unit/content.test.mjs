@@ -49,59 +49,100 @@ test("rendering resource Markdown preserves literal text and the link destinatio
   assert.equal(detail.value, " · " + book.description);
 });
 
-test("autolinks in resource descriptions preserve underscores and tildes", async () => {
-  const source = "https://example.org/~team/java_examples";
-  const mirror = "www.example.org/book_v2";
+async function renderDetails(fields) {
   const item = await renderBookItem({
     title: "Guide",
     url: "https://example.org/guide",
-    description: "(" + source + ") or [" + mirror + "].",
-  });
-  const [, ...links] = item.childNodes.filter((node) => node.tagName === "a");
-  assert.deepEqual(
-    links.map((link) => link.attrs.find((attr) => attr.name === "href")?.value),
-    [source, "http://" + mirror],
-  );
-  assert.deepEqual(
-    links.map((link) => link.childNodes[0].value),
-    [source, mirror],
-  );
-});
-
-test("resource URLs preserve query arrays and final underscores or tildes before punctuation", async () => {
-  const query = "https://example.org/topics?tags[]=java_examples&lang=zh";
-  const item = await renderBookItem({
-    title: "Guide",
-    url: "https://example.org/guide",
-    lessons: "参考 " + query,
-    description: "见 https://example.org/__init__，或 https://example.org/~v2~。",
+    ...fields,
   });
   const [, ...details] = item.childNodes;
-  assert.deepEqual(
-    details.map((node) =>
-      node.tagName === "a"
-        ? [node.childNodes[0].value, node.attrs.find((attr) => attr.name === "href")?.value]
-        : node.value,
-    ),
-    [
-      " · 参考 ",
-      [query, "https://example.org/topics?tags%5B%5D=java_examples&lang=zh"],
-      " · 见 ",
-      ["https://example.org/__init__", "https://example.org/__init__"],
-      "，或 ",
-      ["https://example.org/~v2~", "https://example.org/~v2~"],
-      "。",
-    ],
-  );
-});
+  return details.map((node) => {
+    if (!node.tagName) return node.value;
+    assert.equal(node.tagName, "a");
+    return [node.childNodes[0].value, node.attrs.find((attr) => attr.name === "href")?.value];
+  });
+}
 
-test("resource URL templates stay literal without links or Markdown formatting", async () => {
-  const description =
-    "模板 https://{host}/_index_/v1、https://*.example.org/~dev~/v2 和 https://example.org/{id}/_index_";
+for (const [prefix, label, suffix, href = label] of [
+  ["(", "https://example.org/~team/java_examples", ")"],
+  ["[", "www.example.org/book_v2", "].", "http://www.example.org/book_v2"],
+  ["(参考 ", "https://example.org/docs", ")"],
+  ["(see ", "https://example.org", ")."],
+  ["(see ", "https://example.org/a_(b)", ")."],
+  ["查看 ", "https://example.org/a)b.pdf", "。"],
+  ["参考 ", "https://example.org/search?q=)&lang=zh", "。"],
+  ["(见 ", "https://example.org/api?$filter=Name%20eq%20'Java'", ")."],
+  ["'", "https://example.org/?q='java'", "'."],
+  ["参考 ", "https://example.org/a%29b%27", "。"],
+  ["[see ", "https://example.org/?tags[]", "]", "https://example.org/?tags%5B%5D"],
+  ["见 ", "https://www.example.org/guide", "。"],
+  ["联系 ", "contact@www.example.org", "。", "mailto:contact@www.example.org"],
+  ["联系 ", "contact@docs.www.example.org", "。", "mailto:contact@docs.www.example.org"],
+  ["联系 ", "www.editor@example.org", "。", "mailto:www.editor@example.org"],
+  ["联系 ", "support@www.xn--bcher-kva.de", "。", "mailto:support@www.xn--bcher-kva.de"],
+  ["联系 ", "first.last+java@example.org", "。", "mailto:first.last+java@example.org"],
+  ["联系 ", "+sales@example.org", "。", "mailto:+sales@example.org"],
+  ["", "hello@example.org", "。", "mailto:hello@example.org"],
+  ["联系：", "+sales@www.example.org", "。", "mailto:+sales@www.example.org"],
+  ["(", "-ops@example.org", ")", "mailto:-ops@example.org"],
+  ["'", "dev+tag@example.org", "'", "mailto:dev+tag@example.org"],
+  ["参考 ", "https://example.org/?notify=user@www.example.org", "。"],
+  ["重定向 /redirect/", "https://example.org/docs", "。"],
+  ["关注!", "www.example.org/books", "。", "http://www.example.org/books"],
+  ["见 ", "www.example.org/book--v2", "。", "http://www.example.org/book--v2"],
+  ["见 ", "www.example.org/guide...test", "。", "http://www.example.org/guide...test"],
+  ["'", "www.example.org/Tom's", "'", "http://www.example.org/Tom's"],
+]) {
+  const description = prefix + label + suffix;
+  test("resource links preserve text and destination in " + description, async () => {
+    assert.deepEqual(await renderDetails({ description }), [" · " + prefix, [label, href], suffix]);
+  });
+}
+
+test("resource paths, package versions, incomplete addresses and URL templates remain plain text", async () => {
+  const description = [
+    "npm@11 和 astro@7.2.0",
+    "@types/node@24.x",
+    "@scope/www.example.org",
+    "ssh://dev@example.org/path",
+    "ssh://www.example.org/project.git",
+    "/mirrors/www.example.org/project",
+    "C:\\mirrors\\www.example.org",
+    "/users/alice@example.org/profile",
+    "sales/team@example.org",
+    "/users/team+dev@www.example.org/profile",
+    "前缀 www.",
+    "https://{host}/_index_/v1",
+    "https://*.example.org/~dev~/v2",
+    "https://example.org/{id}/_index_",
+    "https://例子.测试/{id}/_index_",
+    "https://éxample.org/{id}/~dev~",
+    "https://www.example.org/{id}",
+    "https://{username}@www.example.org/api",
+    "https://example.org/users/{id}?email=mail@www.example.org",
+    "https://example.org/{id}?notify=contact@example.org",
+  ].join("、");
   const item = await renderBookItem({ title: "Guide", url: "https://example.org", description });
   const [, ...details] = item.childNodes;
   assert.ok(details.every((node) => !node.tagName));
   assert.equal(details.map((node) => node.value).join(""), " · " + description);
+});
+
+test("resource URLs preserve query arrays and final underscores or tildes before punctuation", async () => {
+  const query = "https://example.org/topics?tags[]=java_examples&lang=zh";
+  const details = await renderDetails({
+    lessons: "参考 " + query,
+    description: "见 https://example.org/__init__，或 https://example.org/~v2~。",
+  });
+  assert.deepEqual(details, [
+    " · 参考 ",
+    [query, "https://example.org/topics?tags%5B%5D=java_examples&lang=zh"],
+    " · 见 ",
+    ["https://example.org/__init__", "https://example.org/__init__"],
+    "，或 ",
+    ["https://example.org/~v2~", "https://example.org/~v2~"],
+    "。",
+  ]);
 });
 
 test("resource links preserve a backslash before a parenthesis in the URL fragment", async () => {
