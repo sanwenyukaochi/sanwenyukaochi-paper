@@ -4,6 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { NAV_ITEMS, SITE } from "../../src/config/site.ts";
 import { NAV_ITEMS as fixtureNavigation } from "../fixtures/site.ts";
+import { pages } from "../fixtures/pages.mjs";
 import { articlePath } from "../helpers/fixture-site.mjs";
 import { serve, origin, viewports } from "../helpers/browser.mjs";
 
@@ -12,6 +13,7 @@ const layoutPaths = [
   "/pages/",
   articlePath,
   "/about/",
+  "/books/",
   "/blog/contact-me/",
   "/blog/privacy_policy/",
   "/courses/",
@@ -120,6 +122,43 @@ for (const [width, height] of screenSizes) {
     await page.keyboard.press("Escape");
     await expect(agents).toHaveAttribute("aria-expanded", "false");
     for (const path of layoutPaths) await checkLayout(page, path);
+  });
+}
+
+test("a single book keeps its cover and title visible on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(origin + "/books/");
+  const [book] = pages.books.books;
+  const card = page.locator(".book-card");
+  await expect(card).toHaveCount(1);
+  const link = card.getByRole("link", { name: book.title });
+  const cover = link.locator("img");
+  await expect(cover).toHaveAttribute("src", book.image);
+  await expect(cover).toBeVisible();
+  await cover.evaluate((image: HTMLImageElement) => image.decode());
+  await expect(link.getByRole("heading", { name: book.title })).toBeInViewport({ ratio: 1 });
+});
+
+for (const [path, items] of [
+  ["/books/", pages.books.books],
+  ["/courses/", pages.courses.courses],
+] as const) {
+  test("resource links open in new tabs on " + path, async ({ page, context }) => {
+    await page.goto(origin + path);
+    // New tabs receive a local response instead of fetching the external resource.
+    await context.route("**/*", (route) =>
+      route.fulfill({ contentType: "text/plain", body: "OK" }),
+    );
+    const cards = page.locator(".book-card, .course-card");
+    await expect(cards).toHaveCount(items.length);
+    for (const [index, item] of items.entries()) {
+      const link = cards.nth(index).getByRole("link", { name: item.title });
+      await expect(link).toHaveAttribute("href", item.url);
+      await expect(link).toHaveAttribute("target", "_blank");
+      const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+      await expect(popup).toHaveURL(item.url);
+      await popup.close();
+    }
   });
 }
 

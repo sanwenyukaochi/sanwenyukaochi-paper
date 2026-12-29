@@ -52,7 +52,7 @@ npm run verify
 
 | 目标 | 入口 |
 |---|---|
-| 发文、管理图片或添加栏目 | [写作与发布](docs/content-authoring.md) |
+| 发文、管理图片或添加栏目 | [写作与发布](docs/content-authoring.md) · [维护书单和课程](docs/content-authoring.md#栏目与培训) |
 | 修改内容规则、页面或订阅 | [架构与公开输出](docs/architecture.md) |
 | 编写和审查代码 | [编码与审查](docs/coding-standards.md) · [AI 协作约定](AGENTS.md) |
 | 选择测试、排查失败或对照 Hugo | [测试手册](docs/testing.md) · [视觉验收](docs/visual-acceptance.md) |

@@ -1,6 +1,8 @@
 import { hash } from "node:crypto";
 import { firstPageAlias, listingPaths } from "../../src/lib/routing/pagination.ts";
 import { contentIndex, sections } from "../../src/lib/content/listings.ts";
+import { pageResources } from "../../src/lib/content/metadata.ts";
+import { markdownBody } from "../../src/lib/output/markdown.ts";
 import { assertUnique, entryPath, markdownPath, redirects } from "../../src/lib/routing/paths.ts";
 import { SITE } from "../../src/config/site.ts";
 import type { SourceEntry } from "../../src/lib/content/schema.ts";
@@ -15,7 +17,8 @@ export function publicationPlan(entries: SourceEntry[], origin: string, cutoff: 
       markdown: markdownPath(path),
       canonical: new URL(entry.data.canonical ?? path, origin).href,
       title: entry.data.title,
-      bodyHash: bodyHash(entry.body ?? ""),
+      bodyHash: bodyHash(markdownBody(entry)),
+      resourceLinks: pageResources(entry)?.items.map((item) => item.url),
     };
   });
   const pages = ["/", "/categories/", "/tags/", ...details.map((item) => item.path)];

@@ -1,7 +1,7 @@
 ---
 import { render } from "astro:content";
 import { type Entry, type Post } from "../adapters/content";
-import { language, summary } from "../lib/content/metadata";
+import { language, pageResources, summary } from "../lib/content/metadata";
 import { SITE } from "../config/site";
 import BaseLayout from "./BaseLayout.astro";
 import ResourceGrid from "../components/content/ResourceGrid.astro";
@@ -18,10 +18,7 @@ const { data } = entry;
 const { Content, headings } = await render(entry);
 const template = entry.collection === "pages" ? entry.data.template : "page";
 const profile = entry.collection === "pages" ? entry.data.profile : undefined;
-const resources =
-  entry.collection === "pages" && (template === "books" || template === "courses")
-    ? ({ items: entry.data[template], kind: template } as const)
-    : undefined;
+const resources = pageResources(entry);
 ---
 
 <BaseLayout
