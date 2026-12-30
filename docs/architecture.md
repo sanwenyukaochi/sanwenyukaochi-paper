@@ -33,7 +33,7 @@ src/content/ → Astro 集合 → src/adapters/content.ts → 页面、列表、
 - [内容适配器](../src/adapters/content.ts)提供 `published` 和 `details`。只有 `astro dev` 的详情会额外包含草稿与未来条目。列表、相关推荐、标签、订阅和 AI 输出只接收 `published`。按 `date` 倒序、文件 ID 和集合名稳定排序。无日期条目排在有日期条目之后。
 - [列表规则](../src/lib/content/listings.ts)提供列表条目、分类或标签类型和分页信息。[路由页面](../src/pages/%5B...page%5D.astro)据此选择 `Tagged` 或 `Browse`。侧栏只依赖文章、分类和标签。
 - [内容元数据](../src/lib/content/metadata.ts)优先使用手写的语言和摘要。缺省时按标题与正文中的汉字推断语言，并从渲染后的 HTML 提取约 150 个字符的纯文本摘要。
-- [分页规则](../src/lib/routing/pagination.ts)为每个实际存在的列表生成分页和 `page/1/` 别名。导航直接使用当前列表的根地址。站点地图按[发布计划](../scripts/build/publication-plan.ts)排除实际别名，保留恰好有相同后缀的普通页面。使用 `npm run build` 执行完整流程，单独运行 `astro build` 会跳过图片计划、站点地图和产物检查。
+- [分页规则](../src/lib/routing/pagination.ts)为每个实际存在的列表生成分页和 `page/1/` 别名。导航直接使用当前列表的根地址。站点地图按[发布计划](../scripts/build/publication-plan.ts)排除实际别名，保留恰好有相同后缀的普通页面。使用 `pnpm run build` 执行完整流程，单独运行 `astro build` 会跳过图片计划、站点地图和产物检查。
 - [开发集成](../scripts/images/preview.ts)监听 `raw-images/`，合并短时间内的事件并串行生成 `.astro/{images,preview-images}/`。开发请求优先读取本地缓存。生产构建只维护 `public/` 下的公开图。Vite 使用单独的开发缓存并忽略对照工作区和报告。
 - [站点模式](../src/adapters/site-mode.ts)控制索引、统计和评论。[页面元数据](../src/components/common/PageHead.astro)统一输出 Canonical、Open Graph、Twitter Card、语言和 JSON-LD。开发、普通本地构建及部署预览禁用索引和第三方集成，404 始终禁止索引。
 
@@ -70,4 +70,4 @@ src/content/ → Astro 集合 → src/adapters/content.ts → 页面、列表、
 
 普通文本按 Markdown 语法转义。对于地址模板和路径中容易误识别的片段，导出时会在网址前缀或 `@` 后插入空注释 `<!---->`，阻止 Markdown 渲染器再次生成链接。直接查看或复制单页 Markdown 和 `llms-full.txt` 的源文时会看到这些注释，渲染后显示原文。HTML 卡片的目标仍由 `url` 字段决定。
 
-[链接检查](../scripts/validation/check-links.ts)和[上线检查](../scripts/deployment/check-live.ts)共用 [HTML 解析](../scripts/validation/html.ts)，核对 Canonical、索引策略与精确跳转目标。构建时检查每个标有 `data-resource-link` 的元素是否为带 `href` 的 `<a>`，再按发布计划核对数量、顺序和地址，不访问外站。构建还会核对站内链接、锚点、页面归属、搜索域名及 [Web App 清单](../public/site.webmanifest)。`npm run check:dist` 复查同一份构建，修改源码或到达预约时间后需重新构建。
+[链接检查](../scripts/validation/check-links.ts)和[上线检查](../scripts/deployment/check-live.ts)共用 [HTML 解析](../scripts/validation/html.ts)，核对 Canonical、索引策略与精确跳转目标。构建时检查每个标有 `data-resource-link` 的元素是否为带 `href` 的 `<a>`，再按发布计划核对数量、顺序和地址，不访问外站。构建还会核对站内链接、锚点、页面归属、搜索域名及 [Web App 清单](../public/site.webmanifest)。`pnpm run check:dist` 复查同一份构建，修改源码或到达预约时间后需重新构建。

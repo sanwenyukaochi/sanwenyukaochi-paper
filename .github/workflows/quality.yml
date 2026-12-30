@@ -21,29 +21,30 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - run: npm run verify
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run verify
       - name: Detect changes to theme and rendering
         id: theme
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if ! git diff --quiet "$BASE" HEAD -- src/components src/layouts src/styles src/pages src/adapters src/config src/lib scripts/build scripts/images tests/visual tests/helpers tests/fixtures astro.config.mjs; then
+          if ! git diff --quiet "$BASE" HEAD -- src/components src/layouts src/styles src/pages src/adapters src/config src/lib scripts/build scripts/images tests/visual tests/helpers tests/fixtures astro.config.mjs package.json pnpm-lock.yaml pnpm-workspace.yaml; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e
       - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3
         if: &parity github.event_name == 'workflow_dispatch' || steps.theme.outputs.changed == 'true'
         with:
           hugo-version: "0.168.0"
           extended: true
-      - run: npm run test:parity
+      - run: pnpm run test:parity
         if: *parity
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure() && hashFiles('test-results/**') != ''

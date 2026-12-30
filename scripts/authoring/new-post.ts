@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { serializeMarkdown } from "./articles.ts";
 const title = process.argv.slice(2).join(" ").trim();
 const name = slugify(title.toLowerCase());
-if (!name) throw Error('Usage: npm run post:new -- "Post title"');
+if (!name) throw Error('Usage: pnpm run post:new "Post title"');
 const date = new Date().toISOString().slice(0, 10);
 const directory = "src/content/blog/draft";
 await mkdir(directory, { recursive: true });

@@ -3,9 +3,9 @@
 ## 从草稿到公开文章
 
 1. 按 [README](../README.md#写第一篇文章) 新建草稿，或直接在 `src/content/blog/draft/` 写 Markdown。脚本用 UTC 日期和标题生成文件名，自动填写小写的 `slug`。保留中文，分隔符转为连字符。遇到同名文件会停止。
-2. 在 `npm run dev` 中打开 `/blog/<slug>/`。仅详情页允许预览未发布条目，首页、列表、相关推荐、RSS 和 Markdown 输出只取公开内容。
+2. 在 `pnpm run dev` 中打开 `/blog/<slug>/`。仅详情页允许预览未发布条目，首页、列表、相关推荐、RSS 和 Markdown 输出只取公开内容。
 3. 发布前填好 `description`，固定 `slug`，按[图片管理](#图片管理)移动原图并修改引用。将文章移到 `src/content/blog/release/`，删除 `draft` 字段或设置为 `false`。
-4. 执行[提交前检查](../README.md#提交前检查)，用 `npm run preview` 查看构建结果。通过 `git status --short` 确认文章和原图都将提交。
+4. 执行[提交前检查](../README.md#提交前检查)，用 `pnpm run preview` 查看构建结果。通过 `git status --short` 确认文章和原图都将提交。
 
 只有 `release/` 下、未标记为草稿且 `date` 已到的博客文章才会公开。路径中名为 `draft` 的子目录也会被排除。`draft: false` 无法让草稿目录里的文章上线。
 
@@ -56,7 +56,7 @@ categories: [Tutorials]
 - 旧封面可以直接放在 `release/` 下，文件名可用 slug 或 Markdown 文件名，例如 `demo.png`、`2026-01-01-demo.png`。如果一个文件同时匹配多篇文章，即使其中一篇还在预约中，图片命令和构建都会报 `Ambiguous image owner`。把图片移入对应文章的 `<slug>/` 目录，更新 `image` 和正文链接后再构建。
 - 检查封面归属时，同站图片链接会去掉查询参数和片段，解码路径并统一大小写和 Unicode 表示。例如 `demo.webp?v=2` 和 `%64emo.webp#cover` 指向同一张图。未发布文章的显式封面引用也参与冲突检查。
 - 文件名含 `%` 时，在 URL 中写成 `%25`。例如 `100%.png` 对应 `100%25.webp`。归属检查跳过无关的共享图片文件名。若文章专属封面路径无法解码，图片处理和构建会在写入前停止。按 `Invalid cover URL` 后面的文章路径检查 `image` 字段。公开页面上的共享图片仍须通过链接检查。
-- `npm run dev` 启动时生成本机预览，监听原图的新增、替换、移动和删除。草稿和预约图可直接预览。`npm run images:optimize` 只更新公开图，无需手动刷新草稿缓存。
+- `pnpm run dev` 启动时生成本机预览，监听原图的新增、替换、移动和删除。草稿和预约图可直接预览。`pnpm run images:optimize` 只更新公开图，无需手动刷新草稿缓存。
 - JPG、JPEG、PNG、WebP 自动纠正方向，输出完整 WebP（质量 82）和居中裁切的 600 × 340 预览图（质量 80）。GIF、SVG 原样复制。输出路径忽略大小写后不能重名。
 
 预约控制静态站的公开时间。公开仓库可直接查看已提交的源文件和原图。保密内容留在本机草稿目录，并另行备份。

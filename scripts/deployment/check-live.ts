@@ -48,7 +48,7 @@ export async function checkLive(site: string, request = fetch) {
 
 if (import.meta.main) {
   const site = process.argv[2];
-  if (!site) throw Error("Usage: npm run check:live -- https://example.org");
+  if (!site) throw Error("Usage: pnpm run check:live https://example.org");
   console.log(
     "Verified site, redirects, sitemap, feed, 404 and index entries:",
     await checkLive(site),

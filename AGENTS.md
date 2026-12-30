@@ -5,7 +5,7 @@
 ## 工作约定
 
 - 开始前检查 Git 状态，保留已有修改和正在运行的服务。未明确授权时不提交、推送、部署、修改远程设置或调用构建钩子。不要记录真实集成 ID 或密钥。
-- 使用 Node 24、npm 11 和锁文件。在新工作区执行 `npm ci`，避免覆盖开发服务正在使用的依赖。保留现有 npm 命令，迁移脚本时同步检查 CI、测试和文档入口。
+- 使用 Node 24、`package.json` 指定的 pnpm 和 `pnpm-lock.yaml`。在新工作区执行 `pnpm install --frozen-lockfile`，避免覆盖开发服务正在使用的依赖。保留现有 pnpm 脚本名，迁移脚本时同步检查 CI、测试和文档入口。
 - 标识符用英文，维护文档用中文。先复现缺陷并补回归测试。按变化原因划分职责，避免仅转发调用的模块、重复的业务规则和无实际用途的抽象。
 
 ## 依赖边界
@@ -23,6 +23,6 @@
 
 ## 验收
 
-- 执行 `npm run verify` 与 `git diff --check`，复核新增文件。按[测试手册](docs/testing.md)使用 `copyApplication` 准备隔离测试站。根据发布清单区分详情和分页，保留多级 slug。
-- 主题变更先运行 `npm run test:parity`。改动站名、导航、路由或界面后，依次运行 `npm run test:e2e`、`npm run test:fixtures`、`npm run test:visual`，覆盖实际构建和固定样例。
+- 执行 `pnpm run verify` 与 `git diff --check`，复核新增文件。按[测试手册](docs/testing.md)使用 `copyApplication` 准备隔离测试站。根据发布清单区分详情和分页，保留多级 slug。
+- 主题变更先运行 `pnpm run test:parity`。改动站名、导航、路由或界面后，依次运行 `pnpm run test:e2e`、`pnpm run test:fixtures`、`pnpm run test:visual`，覆盖实际构建和固定样例。
 - 遵守[视觉验收](docs/visual-acceptance.md)约定，不自动覆盖基准。报告执行结果、跳过的检查和剩余风险。

@@ -1,6 +1,6 @@
 # 编码与审查
 
-使用 TypeScript 严格模式、ES 模块和英文标识符。双引号、两格缩进、分号交给 Prettier 处理。`npm run format` 跳过 Markdown、图片和截图基准。随后执行[提交前检查](../README.md#提交前检查)。
+使用 TypeScript 严格模式、ES 模块和英文标识符。双引号、两格缩进、分号交给 Prettier 处理。`pnpm run format` 跳过 Markdown、图片和截图基准。随后执行[提交前检查](../README.md#提交前检查)。
 
 ## 设计审查
 

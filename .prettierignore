@@ -2,5 +2,5 @@ tests/baselines/
 src/content/
 public/
 raw-images/
-package-lock.json
+pnpm-lock.yaml
 *.md
